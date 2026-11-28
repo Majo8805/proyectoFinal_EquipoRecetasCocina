@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 
@@ -54,6 +55,7 @@ fun Buscador(
             placeholder = {
                 Text("Buscar recetas",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp,
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.Normal
                 )

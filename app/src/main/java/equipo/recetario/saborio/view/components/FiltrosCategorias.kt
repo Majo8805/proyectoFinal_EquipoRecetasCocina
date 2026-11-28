@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.ui.theme.Orange
+import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.WhiteText
 import equipo.recetario.saborio.utilities.EtiquetasPredeterminadas
 
@@ -66,7 +67,8 @@ fun FiltrosCategorias(
                 Text(
                     text = categoria,
                     color = if (esActiva) WhiteText else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 )
             }
