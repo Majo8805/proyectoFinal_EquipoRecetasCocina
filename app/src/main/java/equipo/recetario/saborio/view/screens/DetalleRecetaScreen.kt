@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.RecetaPrueba
 import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Ingrediente
@@ -155,15 +157,14 @@ fun seccionCalificacion(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)
-            )
-            .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
 
             Text(
@@ -174,50 +175,42 @@ fun seccionCalificacion(
             )
 
             Spacer(
-                modifier = Modifier.width(8.dp)
+                modifier = Modifier.width(6.dp)
             )
 
             Text(
-                text = "★★★★★", color = Orange, fontSize = 24.sp
+                text = "★★★★★", color = Orange, fontSize = 20.sp
             )
         }
-
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
 
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.90f)
-                .background(
-                    MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp)
-                )
-                .padding(16.dp), contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
         ) {
-
-            Text(
-                text = "Toca las estrellas para calificar esta receta",
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            repeat(5) { index ->
-
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = if (index < estrellas.intValue) "★" else "☆",
-                    fontSize = 32.sp,
+                    text = "Toca las estrellas para calificar esta receta",
+                    textAlign = TextAlign.Center,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    repeat(5) { index ->
+                        Text(
+                            text = if (index < estrellas.intValue) "★" else "☆",
+                            modifier = Modifier.clickable {
+                                estrellas.intValue = index + 1
+                            },
+                            fontSize = 30.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }
@@ -229,14 +222,41 @@ fun enlaceReceta(
 ) {
 
     receta.enlaceWeb?.let {
-
-        Text(
-            text = "Ver receta original en $it", color = Orange, fontWeight = FontWeight.Bold
-        )
-
-        Spacer(
-            modifier = Modifier.height(24.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(R.drawable.link_24),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                colorFilter = ColorFilter.tint(Orange)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Ver receta original en",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = it,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Orange
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Image(
+                painter = painterResource(R.drawable.open_in_new_24),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+            )
+        }
     }
 }
 
@@ -280,7 +300,8 @@ fun pasoPreparacionItem(
 
             Text(
                 text = "Paso $numeroPaso",
-                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
 
@@ -290,7 +311,9 @@ fun pasoPreparacionItem(
 
             Text(
                 text = descripcion,
-                color = MaterialTheme.colorScheme.onBackground
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -303,7 +326,7 @@ fun seccionPreparacion(
 
     Text(
         text = "Preparación",
-        fontSize = 22.sp,
+        fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground
     )
@@ -319,7 +342,7 @@ fun seccionPreparacion(
         )
 
         Spacer(
-            modifier = Modifier.height(20.dp)
+            modifier = Modifier.height(16.dp)
         )
     }
 }
@@ -329,10 +352,8 @@ fun puntoIngrediente() {
 
     Box(
         modifier = Modifier
-            .size(10.dp)
-            .background(
-                Orange, CircleShape
-            )
+            .size(26.dp)
+            .background(Color(0xFFE5E3DF), CircleShape)
     )
 }
 
@@ -341,14 +362,24 @@ fun ingredienteItem(
     ingrediente: Ingrediente
 ) {
 
+    val cantidad = if (ingrediente.cantidad % 1.0 == 0.0) {
+        ingrediente.cantidad.toInt().toString()
+    } else {
+        ingrediente.cantidad.toString()
+    }
+    val unidad = if (ingrediente.unidadMedida == "g" || ingrediente.unidadMedida == "ml") {
+        "$cantidad${ingrediente.unidadMedida}"
+    } else {
+        "$cantidad ${ingrediente.unidadMedida}"
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)
-            )
-            .padding(12.dp), verticalAlignment = Alignment.CenterVertically
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
 
         puntoIngrediente()
@@ -358,7 +389,10 @@ fun ingredienteItem(
         )
 
         Text(
-            text = "${ingrediente.cantidad} ${ingrediente.unidadMedida} ${ingrediente.nombre}",
+            text = "$unidad ${ingrediente.nombre.replaceFirstChar { it.lowercase() }}",
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -371,7 +405,7 @@ fun seccionIngredientes(
 
     Text(
         text = "Ingredientes",
-        fontSize = 22.sp,
+        fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground
     )
