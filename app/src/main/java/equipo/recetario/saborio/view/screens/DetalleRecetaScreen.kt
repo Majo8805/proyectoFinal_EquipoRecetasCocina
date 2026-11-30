@@ -131,6 +131,10 @@ fun detalleRecetaScreen(
                     receta
                 )
 
+                if (!receta.enlaceWeb.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
                 if (esPropia) {
                     seccionCalificacionPropia(receta)
                 } else {
@@ -221,7 +225,7 @@ fun enlaceReceta(
     receta: Receta
 ) {
 
-    receta.enlaceWeb?.let {
+    receta.enlaceWeb?.takeIf { it.isNotBlank() }?.let { enlace ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -238,14 +242,14 @@ fun enlaceReceta(
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Ver receta original en",
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = it,
-                fontSize = 14.sp,
+                text = enlace,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = Orange
             )
@@ -586,25 +590,25 @@ fun seccionCalificacionPropia(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)
-            )
-            .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
             Text(
                 text = receta.calificacion.toString(),
-                fontSize = 28.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(
-                modifier = Modifier.width(12.dp)
+                modifier = Modifier.width(8.dp)
             )
 
             Text(
@@ -612,23 +616,19 @@ fun seccionCalificacionPropia(
             )
         }
 
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp)
-                )
-                .padding(16.dp), contentAlignment = Alignment.Center
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
         ) {
 
             Text(
                 text = "Tu receta ha sido calificada por ${receta.cantidadCalificaciones} personas",
+                textAlign = TextAlign.Center,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
