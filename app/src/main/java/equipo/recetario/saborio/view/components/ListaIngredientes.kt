@@ -37,7 +37,7 @@ fun ListaIngredientes(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -58,7 +58,7 @@ fun ListaIngredientes(
                         painter = painterResource(id = R.drawable.shopping_cart_24px),
                         contentDescription = "Ingredientes",
                         modifier = Modifier.size(22.dp),
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary)
+                        colorFilter = ColorFilter.tint(Color.White)
                     )
                 }
                 Column {
@@ -66,14 +66,14 @@ fun ListaIngredientes(
                         text = "Ingredientes",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = DarkText,
                             fontSize = 18.sp
                         )
                     )
                     Text(
                         text = "Agrega proporciones exactas",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Brown,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -85,7 +85,7 @@ fun ListaIngredientes(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(50),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Row(
                         modifier = Modifier
@@ -103,7 +103,7 @@ fun ListaIngredientes(
                                 Text(
                                     text = item.nombre,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = DarkText,
                                     fontSize = 15.sp
                                 )
                                 Text(
@@ -122,143 +122,154 @@ fun ListaIngredientes(
                                 painter = painterResource(id = R.drawable.delete_24px),
                                 contentDescription = "Eliminar",
                                 modifier = Modifier.size(18.dp),
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
+                                colorFilter = ColorFilter.tint(Brown)
                             )
                         }
                     }
                 }
             }
 
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = ingredienteInput,
-                    onValueChange = { ingredienteInput = it },
-                    placeholder = { Text("Ingrediente (ej. Salsa de tomate)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
+            // Cuadro específico para agregar nuevo ingrediente con fondo #F7F3ED
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFFF7F3ED)
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
-                    shape = RoundedCornerShape(50),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    singleLine = true
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedTextField(
-                        value = cantidadInput,
-                        onValueChange = { cantidadInput = it },
-                        placeholder = { Text("Cantidad (ej. 2)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
+                        value = ingredienteInput,
+                        onValueChange = { ingredienteInput = it },
+                        placeholder = { Text("Ingrediente (ej. Salsa de tomate)", color = Color.Gray, fontSize = 14.sp) },
                         modifier = Modifier
-                            .weight(1f)
+                            .fillMaxWidth()
                             .height(48.dp),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
                         shape = RoundedCornerShape(50),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
                             focusedBorderColor = Color.Transparent,
                             unfocusedBorderColor = Color.Transparent,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                            focusedTextColor = DarkText,
+                            unfocusedTextColor = DarkText
                         ),
                         singleLine = true
                     )
 
-
-                    ExposedDropdownMenuBox(
-                        expanded = expandedComboBox,
-                        onExpandedChange = { expandedComboBox = !expandedComboBox },
-                        modifier = Modifier.weight(1.3f)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedTextField(
-                            value = unidadSeleccionada,
-                            onValueChange = {},
-                            readOnly = true,
-                            placeholder = { Text("Unidad de medida", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedComboBox) },
+                            value = cantidadInput,
+                            onValueChange = { cantidadInput = it },
+                            placeholder = { Text("Cantidad (ej. 2)", color = Color.Gray, fontSize = 14.sp) },
                             modifier = Modifier
-                                .menuAnchor()
-                                .fillMaxWidth()
+                                .weight(1f)
                                 .height(48.dp),
-                            textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                            textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
                             shape = RoundedCornerShape(50),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White,
                                 focusedBorderColor = Color.Transparent,
                                 unfocusedBorderColor = Color.Transparent,
-                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                                focusedTextColor = DarkText,
+                                unfocusedTextColor = DarkText
                             ),
                             singleLine = true
                         )
 
-                        ExposedDropdownMenu(
+
+                        ExposedDropdownMenuBox(
                             expanded = expandedComboBox,
-                            onDismissRequest = { expandedComboBox = false },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                            onExpandedChange = { expandedComboBox = !expandedComboBox },
+                            modifier = Modifier.weight(1.3f)
                         ) {
-                            opcionesUnidades.forEach { opcion ->
-                                DropdownMenuItem(
-                                    text = { Text(opcion, color = MaterialTheme.colorScheme.onSurface) },
-                                    onClick = {
-                                        unidadSeleccionada = opcion
-                                        expandedComboBox = false
-                                    }
-                                )
+                            OutlinedTextField(
+                                value = unidadSeleccionada,
+                                onValueChange = {},
+                                readOnly = true,
+                                placeholder = { Text("Unidad de medida", color = Color.Gray, fontSize = 13.sp) },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedComboBox) },
+                                modifier = Modifier
+                                    .menuAnchor()
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkText),
+                                shape = RoundedCornerShape(50),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = Color.White,
+                                    unfocusedContainerColor = Color.White,
+                                    focusedBorderColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent,
+                                    focusedTextColor = DarkText,
+                                    unfocusedTextColor = DarkText
+                                ),
+                                singleLine = true
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = expandedComboBox,
+                                onDismissRequest = { expandedComboBox = false },
+                                modifier = Modifier.background(Color.White)
+                            ) {
+                                opcionesUnidades.forEach { opcion ->
+                                    DropdownMenuItem(
+                                        text = { Text(opcion, color = DarkText) },
+                                        onClick = {
+                                            unidadSeleccionada = opcion
+                                            expandedComboBox = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                Button(
-                    onClick = {
-                        if (ingredienteInput.isNotBlank() && cantidadInput.isNotBlank()) {
-                            onAddIngrediente(
-                                IngredienteItem(
-                                    nombre = ingredienteInput,
-                                    cantidad = cantidadInput,
-                                    unidad = unidadSeleccionada.ifBlank { "Unidades" }
+                    Button(
+                        onClick = {
+                            if (ingredienteInput.isNotBlank() && cantidadInput.isNotBlank()) {
+                                onAddIngrediente(
+                                    IngredienteItem(
+                                        nombre = ingredienteInput,
+                                        cantidad = cantidadInput,
+                                        unidad = unidadSeleccionada.ifBlank { "Unidades" }
+                                    )
                                 )
-                            )
-                            ingredienteInput = ""
-                            cantidadInput = ""
-                            unidadSeleccionada = ""
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = Orange),
-                    contentPadding = PaddingValues(vertical = 4.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ingredienteInput = ""
+                                cantidadInput = ""
+                                unidadSeleccionada = ""
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Orange),
+                        contentPadding = PaddingValues(vertical = 4.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.plus_icon),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary)
-                        )
-                        Text(
-                            "Añadir ingrediente",
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.plus_icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                colorFilter = ColorFilter.tint(Color.White)
+                            )
+                            Text(
+                                "Añadir ingrediente",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
