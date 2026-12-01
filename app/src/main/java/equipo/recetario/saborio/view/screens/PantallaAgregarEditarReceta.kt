@@ -52,6 +52,7 @@ fun PantallaAgregarEditarReceta(
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
         topBar = {
+            // 1. BARRA SUPERIOR
             BarraSuperiorAnadirReceta(
                 titulo = if (esEdicion) "Editar Receta" else "Crear Receta",
                 usuario = usuario,
@@ -102,6 +103,7 @@ fun PantallaAgregarEditarReceta(
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalAlignment = Alignment.Top
                     ) {
+                        // Columna Izquierda: Información Básica, Ingredientes y Pasos
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(spacingBetween)
@@ -115,23 +117,6 @@ fun PantallaAgregarEditarReceta(
                             viewModel.errorNombre?.let { MensajeErrorCampo(it) }
                             viewModel.errorDescripcion?.let { MensajeErrorCampo(it) }
 
-                            FotoPlatillo(
-                                fotoDrawableRes = fotoDrawableRes,
-                                onSubirFotoClick = { }
-                            )
-
-                            EtiquetasReceta(
-                                etiquetasSeleccionadas = etiquetasSeleccionadasState,
-                                onToggleEtiqueta = { viewModel.alternarEtiqueta(it) },
-                                onAddCustomEtiqueta = { viewModel.agregarEtiquetaPersonalizada(it) }
-                            )
-                            viewModel.errorEtiquetas?.let { MensajeErrorCampo(it) }
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(spacingBetween)
-                        ) {
                             ListaIngredientes(
                                 ingredientes = listaIngredientesState,
                                 onAddIngrediente = { viewModel.agregarIngrediente(it) },
@@ -145,6 +130,30 @@ fun PantallaAgregarEditarReceta(
                                 onDeletePaso = { viewModel.eliminarPaso(it) }
                             )
                             viewModel.errorPasos?.let { MensajeErrorCampo(it) }
+                        }
+
+                        // Columna Derecha: Foto, Etiquetas, Enlace y Privacidad
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(spacingBetween)
+                        ) {
+                            FotoPlatillo(
+                                fotoDrawableRes = fotoDrawableRes,
+                                onSubirFotoClick = { }
+                            )
+
+                            EtiquetasReceta(
+                                etiquetasSeleccionadas = etiquetasSeleccionadasState,
+                                onToggleEtiqueta = { viewModel.alternarEtiqueta(it) },
+                                onAddCustomEtiqueta = { viewModel.agregarEtiquetaPersonalizada(it) }
+                            )
+                            viewModel.errorEtiquetas?.let { MensajeErrorCampo(it) }
+
+                            EnlaceFuente(
+                                url = enlaceFuenteUrl,
+                                onUrlChange = { viewModel.actualizarEnlaceFuente(it) }
+                            )
+                            viewModel.errorEnlaceFuente?.let { MensajeErrorCampo(it) }
 
                             ConfiguracionPrivacidad(
                                 compartirReceta = compartirReceta,
@@ -152,15 +161,12 @@ fun PantallaAgregarEditarReceta(
                                 recetaSecreta = recetaSecreta,
                                 onSecretaChange = { viewModel.actualizarRecetaSecreta(it) }
                             )
-
-                            EnlaceFuente(
-                                url = enlaceFuenteUrl,
-                                onUrlChange = { viewModel.actualizarEnlaceFuente(it) }
-                            )
-                            viewModel.errorEnlaceFuente?.let { MensajeErrorCampo(it) }
                         }
                     }
                 } else {
+                    // --- ORDEN STRICTO DEL STORYBOARD ---
+
+                    // 2. NOMBRE DE LA RECETA Y DESCRIPCIÓN BREVE
                     InformacionBasicaReceta(
                         nombre = nombreReceta,
                         onNombreChange = { viewModel.actualizarNombre(it) },
@@ -170,11 +176,7 @@ fun PantallaAgregarEditarReceta(
                     viewModel.errorNombre?.let { MensajeErrorCampo(it) }
                     viewModel.errorDescripcion?.let { MensajeErrorCampo(it) }
 
-                    FotoPlatillo(
-                        fotoDrawableRes = fotoDrawableRes,
-                        onSubirFotoClick = { /* Galería / Cámara */ }
-                    )
-
+                    // 3. INGREDIENTES
                     ListaIngredientes(
                         ingredientes = listaIngredientesState,
                         onAddIngrediente = { viewModel.agregarIngrediente(it) },
@@ -182,6 +184,7 @@ fun PantallaAgregarEditarReceta(
                     )
                     viewModel.errorIngredientes?.let { MensajeErrorCampo(it) }
 
+                    // 4. PASOS DE PREPARACIÓN
                     PasosPreparacion(
                         pasos = listaPasosState,
                         onAddPaso = { viewModel.agregarPaso(it) },
@@ -189,6 +192,13 @@ fun PantallaAgregarEditarReceta(
                     )
                     viewModel.errorPasos?.let { MensajeErrorCampo(it) }
 
+                    // 5. FOTO DEL PLATILLO
+                    FotoPlatillo(
+                        fotoDrawableRes = fotoDrawableRes,
+                        onSubirFotoClick = { /* Galería / Cámara */ }
+                    )
+
+                    // 6. ETIQUETAS DE LA RECETA
                     EtiquetasReceta(
                         etiquetasSeleccionadas = etiquetasSeleccionadasState,
                         onToggleEtiqueta = { viewModel.alternarEtiqueta(it) },
@@ -196,20 +206,23 @@ fun PantallaAgregarEditarReceta(
                     )
                     viewModel.errorEtiquetas?.let { MensajeErrorCampo(it) }
 
+                    // 7. ENLACE A LA FUENTE ORIGINAL
+                    EnlaceFuente(
+                        url = enlaceFuenteUrl,
+                        onUrlChange = { viewModel.actualizarEnlaceFuente(it) }
+                    )
+                    viewModel.errorEnlaceFuente?.let { MensajeErrorCampo(it) }
+
+                    // 8. CONFIGURACIÓN DE PRIVACIDAD (COMPARTIR Y SECTETA)
                     ConfiguracionPrivacidad(
                         compartirReceta = compartirReceta,
                         onCompartirChange = { viewModel.actualizarCompartirReceta(it) },
                         recetaSecreta = recetaSecreta,
                         onSecretaChange = { viewModel.actualizarRecetaSecreta(it) }
                     )
-
-                    EnlaceFuente(
-                        url = enlaceFuenteUrl,
-                        onUrlChange = { viewModel.actualizarEnlaceFuente(it) }
-                    )
-                    viewModel.errorEnlaceFuente?.let { MensajeErrorCampo(it) }
                 }
 
+                // 9. BOTÓN DE GUARDAR Y DESCARTAR CAMBIOS
                 AccionesGuardado(
                     onGuardarClick = {
                         if (viewModel.validarFormularioCompleto()) {
