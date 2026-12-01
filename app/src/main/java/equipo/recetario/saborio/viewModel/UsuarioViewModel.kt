@@ -55,9 +55,13 @@ class UsuarioViewModel : ViewModel() {
         confirmarPassword = valor
     }
 
-    fun correoValido(): Boolean {
-        return correo.contains("@")
-                && correo.endsWith(".com")
+    fun correoValido(valor: String = correo): Boolean {
+        return valor.contains("@")
+                && valor.endsWith(".com")
+    }
+
+    fun correoDisponible(): Boolean {
+        return !existeCorreo(correo)
     }
 
     fun passwordsCoinciden(): Boolean {
@@ -70,9 +74,9 @@ class UsuarioViewModel : ViewModel() {
                 && correoValido()
                 && fechaNacimiento.isNotBlank()
                 && genero.isNotBlank()
-                && password.length >= 1 //por mientras vamos a dejarlo así para probarlo mas facil
+                && password.length >= 8
                 && passwordsCoinciden()
-                && !existeCorreo(correo)
+                && correoDisponible()
     }
 
     fun registrarUsuario(): Usuario? {

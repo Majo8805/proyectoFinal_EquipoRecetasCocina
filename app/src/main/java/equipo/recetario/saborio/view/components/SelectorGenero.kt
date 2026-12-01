@@ -3,7 +3,10 @@ package equipo.recetario.saborio.view.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -40,14 +43,23 @@ fun SelectorGenero(
             )
     ) {
 
-        Text(
-            text = texto,
-            color =
-                if (seleccionado)
-                    Color.White
-                else
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold
-        )
+        Row {
+            Text(
+                text = when (texto) {
+                    "Femenino" -> "♀"
+                    "Masculino" -> "♂"
+                    "Otros" -> "👥"
+                    else -> "◉̸"
+                },
+                color = if (seleccionado) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = texto,
+                color = if (seleccionado) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }

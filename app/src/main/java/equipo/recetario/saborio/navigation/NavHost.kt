@@ -16,7 +16,6 @@ import equipo.recetario.saborio.view.screens.PrincipalScreen
 import equipo.recetario.saborio.view.screens.RecetasSecretasScreen
 import equipo.recetario.saborio.view.screens.detalleRecetaScreen
 import equipo.recetario.saborio.view.screens.loginScreen
-import equipo.recetario.saborio.view.screens.registroScreen
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 
 @Composable
@@ -31,9 +30,6 @@ fun AppNavHost(
                     navController.navigate(VerMisRecetas) {
                         popUpTo<VerLogin> { inclusive = true }
                     }
-                },
-                onNavigateRegistro = {
-                    navController.navigate(VerRegistro)
                 }
             )
         }
@@ -148,18 +144,5 @@ fun AppNavHost(
                 },
                 onVolverClick = { navController.popBackStack() })
         }
-
-        composable<VerRegistro> {
-
-            registroScreen(
-                onRegistroExitoso = {
-                    navController.navigate(VerMisRecetas) {
-                        popUpTo<VerRegistro> { inclusive = true }
-                    }
-                },
-                onNavigateLogin = { navController.navigate(VerLogin) }
-            )
-        }
-
     }
 }
