@@ -47,15 +47,15 @@ var listaRecetas = listOf(
         ingredientes = listOf(
             Ingrediente("Pasta tagliatelle fresca", 400.0, "g"),
             Ingrediente("Albahaca fresca (hojas tiernas)", 2.0, "tazas"),
-            Ingrediente("Piñones tostados", 50.0, "g"),
-            Ingrediente("Aceite de oliva virgen extra", 100.0, "ml"),
-            Ingrediente("Dientes de ajo pelados", 2.0, "piezas")
+            Ingrediente("Piñones tostados ligeramente", 50.0, "g"),
+            Ingrediente("Aceite de oliva virgen extra de calidad", 100.0, "ml"),
+            Ingrediente("de ajo pelados y sin germen", 2.0, "dientes")
         ),
         pasosPreparacion = listOf(
-            "En una sartén pequeña y seca a fuego bajo, tuesta suavemente los 50g de piñones.",
-            "En mortero o procesador de alimentos, tritura las 2 tazas de hojas de albahaca con los dientes de ajo, los piñones y sal.",
-            "Hierve abundante agua salada en una olla grande. Sumerge los tagliatelle y cocina durante 3 a 4 minutos.",
-            "Fuera del fuego directo, integra la pasta caliente con el pesto en un cuenco tibio."
+            "En una sartén pequeña y seca a fuego bajo, tuesta suavemente los 50g de piñones durante 2 a 3 minutos hasta que desprendan su aroma y tomen un color rubio dorado. Reserva en frío.",
+            "En mortero o procesador de alimentos, tritura las 2 tazas de hojas de albahaca con los dientes de ajo, los piñones y una pizca de sal marina. Añade los 100ml de aceite de oliva en hilo continuo mientras mezclas para crear una crema sedosa.",
+            "Hierve abundante agua salada en una olla grande. Sumerge los tagliatelle y cocina durante sólo 3 a 4 minutos hasta alcanzar el punto al dente perfecto. Guarda media taza del agua de cocción antes de escurrir.",
+            "Fuera del fuego directo, integra la pasta caliente con el pesto en un cuenco tibio. Añade cucharadas del agua de cocción para aligerar la salsa hasta que cubra la pasta como terciopelo. Decora con hojas enteras y sirve de inmediato."
         ),
         etiquetas = listOf(
             EtiquetasPredeterminadas.COMIDA,

@@ -267,23 +267,25 @@ fun campoFechaNacimiento(
         Calendar.getInstance()
     }
 
-    val datePickerDialog = DatePickerDialog(
-        context,
-        { _, year, month, dayOfMonth ->
+    val datePickerDialog = remember(context) {
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
 
-            val fechaSeleccionada =
-                "%02d/%02d/%04d".format(
-                    dayOfMonth,
-                    month + 1,
-                    year
-                )
+                val fechaSeleccionada =
+                    "%02d/%02d/%04d".format(
+                        dayOfMonth,
+                        month + 1,
+                        year
+                    )
 
-            viewModel.actualizarFecha(fechaSeleccionada)
-        },
-        calendar.get(Calendar.YEAR),
-        calendar.get(Calendar.MONTH),
-        calendar.get(Calendar.DAY_OF_MONTH)
-    )
+                viewModel.actualizarFecha(fechaSeleccionada)
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+    }
 
     Text(
         text = "Fecha de nacimiento",
