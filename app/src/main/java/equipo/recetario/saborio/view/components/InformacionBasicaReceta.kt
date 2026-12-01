@@ -43,6 +43,19 @@ fun InformacionBasicaReceta(
                     onValueChange = onNombreChange,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(50),
+                    textStyle = LocalTextStyle.current.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    placeholder = {
+                        Text(
+                            text = "Ej. Tacos al pastor",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Gray
+                        )
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -85,6 +98,17 @@ fun InformacionBasicaReceta(
                         .fillMaxWidth()
                         .heightIn(min = 100.dp),
                     shape = RoundedCornerShape(20.dp),
+                    textStyle = LocalTextStyle.current.copy(
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    placeholder = {
+                        Text(
+                            text = "Escribe una breve descripción...",
+                            fontSize = 16.sp,
+                            color = Color.Gray
+                        )
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
