@@ -29,8 +29,8 @@ fun FotoPlatillo(
 ) {
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.surface
+            BackgrounLightBrown,
+            Color(0xFFEADBCE)
         )
     )
 
@@ -64,14 +64,14 @@ fun FotoPlatillo(
                     Box(
                         modifier = Modifier
                             .size(68.dp)
-                            .background(MaterialTheme.colorScheme.surface, shape = CircleShape),
+                            .background(CirclePeachBg, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.add_photo_alternate_24px),
+                            painter = painterResource(id = R.drawable.photo_camera_24px),
                             contentDescription = "Foto",
                             modifier = Modifier.size(32.dp),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                            colorFilter = ColorFilter.tint(Orange)
                         )
                     }
                 }
@@ -80,7 +80,7 @@ fun FotoPlatillo(
                     text = "Foto del platillo",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = DarkTitleText,
                         fontSize = 20.sp
                     )
                 )
@@ -88,7 +88,7 @@ fun FotoPlatillo(
                 Text(
                     text = "Una imagen apetitosa despierta todos los sentidos antes del primer bocado.",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Brown,
                         textAlign = TextAlign.Center,
                         fontSize = 14.sp
                     ),
@@ -106,14 +106,14 @@ fun FotoPlatillo(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.add_photo_alternate_24px),
+                            painter = painterResource(id = R.drawable.photo_camera_24px),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary)
+                            colorFilter = ColorFilter.tint(Color.White)
                         )
                         Text(
                             text = if (fotoDrawableRes != null) "Cambiar foto" else "Subir o tomar foto",
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
