@@ -12,6 +12,8 @@ import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaEtiquetaEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
+import equipo.recetario.saborio.model.data.database.dao.GuardadosDao
+import equipo.recetario.saborio.model.data.database.dao.UsuarioDao
 
 @Database(
     entities = [
@@ -29,7 +31,8 @@ import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 )
 abstract class SaborioDatabase : RoomDatabase() {
 
-    // Aqui van las DAOs
+    abstract fun usuarioDao(): UsuarioDao
+    abstract fun guardadosDao(): GuardadosDao
 
     companion object {
         private const val DATABASE_NAME = "saborio.db"
