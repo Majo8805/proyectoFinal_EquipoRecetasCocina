@@ -53,7 +53,7 @@ fun PantallaAgregarEditarReceta(
         modifier = Modifier.systemBarsPadding(),
         topBar = {
             BarraSuperiorAnadirReceta(
-                titulo = if (esEdicion) "Editar Receta" else "Agregar Receta",
+                titulo = if (esEdicion) "Editar Receta" else "Crear Receta",
                 usuario = usuario,
                 onVolverClick = onVolverClick,
                 onNavigateToPerfil = onNavigateToPerfil
