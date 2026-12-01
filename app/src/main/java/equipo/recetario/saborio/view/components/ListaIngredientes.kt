@@ -73,7 +73,8 @@ fun ListaIngredientes(
                     Text(
                         text = "Agrega proporciones exactas",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
                         )
                     )
                 }
@@ -89,7 +90,7 @@ fun ListaIngredientes(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -97,7 +98,7 @@ fun ListaIngredientes(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("::", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                            Text("⋮⋮", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Column {
                                 Text(
                                     text = item.nombre,
@@ -109,15 +110,18 @@ fun ListaIngredientes(
                                     text = "${item.cantidad} ${item.unidad}",
                                     color = Orange,
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
-                        IconButton(onClick = { onDeleteIngrediente(item) }) {
+                        IconButton(
+                            onClick = { onDeleteIngrediente(item) },
+                            modifier = Modifier.size(32.dp)
+                        ) {
                             Image(
                                 painter = painterResource(id = R.drawable.delete_24px),
                                 contentDescription = "Eliminar",
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(18.dp),
                                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
@@ -130,8 +134,11 @@ fun ListaIngredientes(
                 OutlinedTextField(
                     value = ingredienteInput,
                     onValueChange = { ingredienteInput = it },
-                    placeholder = { Text("Ingrediente (ej. Salsa de tomate)", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Ingrediente (ej. Salsa de tomate)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
                     shape = RoundedCornerShape(50),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -151,8 +158,11 @@ fun ListaIngredientes(
                     OutlinedTextField(
                         value = cantidadInput,
                         onValueChange = { cantidadInput = it },
-                        placeholder = { Text("Cantidad (ej. 2)", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("Cantidad (ej. 2)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
                         shape = RoundedCornerShape(50),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -179,7 +189,9 @@ fun ListaIngredientes(
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedComboBox) },
                             modifier = Modifier
                                 .menuAnchor()
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
                             shape = RoundedCornerShape(50),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -225,9 +237,12 @@ fun ListaIngredientes(
                             unidadSeleccionada = ""
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp),
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = Orange)
+                    colors = ButtonDefaults.buttonColors(containerColor = Orange),
+                    contentPadding = PaddingValues(vertical = 4.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -240,7 +255,7 @@ fun ListaIngredientes(
                             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary)
                         )
                         Text(
-                            "+ Añadir ingrediente",
+                            "Añadir ingrediente",
                             color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold
                         )
