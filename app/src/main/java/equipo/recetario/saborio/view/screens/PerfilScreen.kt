@@ -1,5 +1,7 @@
 package equipo.recetario.saborio.view.screens
 
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -31,25 +33,32 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import java.util.concurrent.Executor
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.getMisRecetas
 import equipo.recetario.saborio.model.data.getRecetasSecretas
@@ -85,6 +94,58 @@ fun PerfilScreen(
 ) {
     val misRecetas = getMisRecetas(usuario.nombre)
     val misRecetasSecretas = getRecetasSecretas(usuario.nombre)
+
+    val context = LocalContext.current
+    var isBiometricAvailable by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val biometricManager = BiometricManager.from(context)
+        when (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> {
+                isBiometricAvailable = true
+            }
+            else -> {
+                isBiometricAvailable = false
+            }
+        }
+    }
+
+    val activity = context as? FragmentActivity
+    val executor: Executor = ContextCompat.getMainExecutor(context)
+
+    val biometricPrompt = remember(activity) {
+        activity?.let {
+            BiometricPrompt(
+                it, executor, object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {}
+
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        onDesbloquearClick()
+                    }
+
+                    override fun onAuthenticationFailed() {}
+                }
+            )
+        }
+    }
+
+    val promptInfo = remember {
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Acceso a Recetas Secretas")
+            .setSubtitle("Usa tu huella para ver tus recetas secretas")
+            .setDescription("Coloca tu dedo en el sensor biométrico")
+            .setNegativeButtonText("Cancelar")
+            .build()
+    }
+
+    val handleDesbloquear = {
+        if (isBiometricAvailable && biometricPrompt != null) {
+            biometricPrompt.authenticate(promptInfo)
+        } else {
+            onDesbloquearClick()
+        }
+    }
+
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
       Column(
         modifier = Modifier
@@ -106,7 +167,7 @@ fun PerfilScreen(
             )
             TarjetaFolderSecretas(
                 cantidad = misRecetasSecretas.size,
-                onDesbloquearClick = onDesbloquearClick
+                onDesbloquearClick = handleDesbloquear
             )
             TituloSeccion("Gráfica de actividad")
             TarjetaGrafica("Recetas guardadas por mes", R.drawable.grafica_actividad)

@@ -1,8 +1,10 @@
-package equipo.recetario.saborio.view.screens
-
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,12 +50,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.view.components.selectorAutenticacion
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
+import java.util.concurrent.Executor
 
 @Composable
 fun loginScreen(
@@ -62,6 +69,69 @@ fun loginScreen(
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     val usuarioViewModel: UsuarioViewModel = viewModel()
+
+    var authStatus by remember { mutableStateOf("") }
+    var isBiometricAvailable by remember { mutableStateOf(true) }
+
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        val biometricManager = BiometricManager.from(context)
+        when (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> {
+                authStatus = "Biometría disponible"
+                isBiometricAvailable = true
+            }
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
+                authStatus = "El dispositivo no cuenta con sensor biométrico"
+                isBiometricAvailable = false
+            }
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
+                authStatus = "La biometría no se encuentra disponible"
+                isBiometricAvailable = false
+            }
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                authStatus = "No hay datos biométricos registrados en el dispositivo"
+                isBiometricAvailable = false
+            }
+            else -> {
+                isBiometricAvailable = false
+            }
+        }
+    }
+
+    val activity = context as? FragmentActivity
+    val executor: Executor = ContextCompat.getMainExecutor(context)
+
+    val biometricPrompt = remember(activity) {
+        activity?.let {
+            BiometricPrompt(
+                it, executor, object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        authStatus = errString.toString()
+                    }
+
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        authStatus = "Autenticación biométrica exitosa"
+                        onLoginClick()
+                    }
+
+                    override fun onAuthenticationFailed() {
+                        authStatus = "Autenticación fallida"
+                    }
+                }
+            )
+        }
+    }
+
+    val promptInfo = remember {
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Autenticación biométrica")
+            .setSubtitle("Usa tu huella para iniciar sesión en Saborío")
+            .setDescription("Coloca tu dedo en el sensor biométrico")
+            .setNegativeButtonText("Cancelar")
+            .build()
+    }
 
     Column(
         modifier = Modifier
@@ -131,6 +201,43 @@ fun loginScreen(
                 onPasswordVisibilityChange = { passwordVisible = !passwordVisible },
                 viewModel = usuarioViewModel,
                 onLoginClick = onLoginClick
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.clickable(enabled = isBiometricAvailable) {
+                biometricPrompt?.authenticate(promptInfo)
+            }
+        ) {
+            Text(
+                text = "Ingresar con huella digital",
+                color = if (isBiometricAvailable) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "◎",
+                    color = if (isBiometricAvailable) Orange else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 48.sp
+                )
+            }
+        }
+
+        if (authStatus.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = authStatus,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
             )
         }
     }
