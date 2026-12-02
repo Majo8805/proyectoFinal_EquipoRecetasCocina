@@ -29,7 +29,7 @@ fun PasosPreparacion(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -52,10 +52,10 @@ fun PasosPreparacion(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.local_dining_24px),
+                            painter = painterResource(id = R.drawable.format_list_bulleted_24px),
                             contentDescription = "Pasos",
                             modifier = Modifier.size(22.dp),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary)
+                            colorFilter = ColorFilter.tint(Color.White)
                         )
                     }
                     Column {
@@ -63,14 +63,15 @@ fun PasosPreparacion(
                             text = "Pasos de preparación",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = DarkText,
                                 fontSize = 18.sp
                             )
                         )
                         Text(
                             text = "Lista de pasos",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Brown,
+                                fontWeight = FontWeight.Bold
                             )
                         )
                     }
@@ -78,13 +79,13 @@ fun PasosPreparacion(
 
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surface
+                    color = Color.White
                 ) {
                     Text(
                         text = "${pasos.size} pasos",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = DarkText,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -96,7 +97,7 @@ fun PasosPreparacion(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -114,7 +115,7 @@ fun PasosPreparacion(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape),
+                                        .background(LightBrownGrey, shape = CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -127,16 +128,19 @@ fun PasosPreparacion(
                                 Text(
                                     text = "Paso ${index + 1}",
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = DarkText,
                                     fontSize = 16.sp
                                 )
                             }
-                            IconButton(onClick = { onDeletePaso(index) }) {
+                            IconButton(
+                                onClick = { onDeletePaso(index) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.delete_24px),
                                     contentDescription = "Borrar paso",
                                     modifier = Modifier.size(18.dp),
-                                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
+                                    colorFilter = ColorFilter.tint(Brown)
                                 )
                             }
                         }
@@ -144,7 +148,7 @@ fun PasosPreparacion(
                         Text(
                             text = paso,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = DarkText,
                                 lineHeight = 20.sp
                             )
                         )
@@ -152,41 +156,70 @@ fun PasosPreparacion(
                 }
             }
 
-
-            OutlinedTextField(
-                value = nuevoPasoText,
-                onValueChange = { nuevoPasoText = it },
-                placeholder = { Text("Escribe el siguiente paso", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 90.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-
-            Button(
-                onClick = {
-                    if (nuevoPasoText.isNotBlank()) {
-                        onAddPaso(nuevoPasoText)
-                        nuevoPasoText = ""
-                    }
-                },
+            // Cuadro específico con fondo #F7F3ED para agregar nuevo paso
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = Orange)
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFFF7F3ED)
             ) {
-                Text(
-                    "+ Añadir paso de preparación",
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = nuevoPasoText,
+                        onValueChange = { nuevoPasoText = it },
+                        placeholder = { Text("Escribe el siguiente paso", color = Color.Gray, fontSize = 14.sp) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 80.dp),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedTextColor = DarkText,
+                            unfocusedTextColor = DarkText
+                        )
+                    )
+
+                    Button(
+                        onClick = {
+                            if (nuevoPasoText.isNotBlank()) {
+                                onAddPaso(nuevoPasoText)
+                                nuevoPasoText = ""
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Orange),
+                        contentPadding = PaddingValues(vertical = 4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.plus_icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                colorFilter = ColorFilter.tint(Color.White)
+                            )
+                            Text(
+                                "Añadir paso de preparación",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                }
             }
         }
     }

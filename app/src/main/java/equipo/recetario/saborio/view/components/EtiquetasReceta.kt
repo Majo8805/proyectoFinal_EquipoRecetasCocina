@@ -36,7 +36,7 @@ fun EtiquetasReceta(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -49,14 +49,14 @@ fun EtiquetasReceta(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(MaterialTheme.colorScheme.surface, shape = CircleShape),
+                        .background(TagIconBg, shape = CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.sell_24px),
                         contentDescription = "Etiquetas",
                         modifier = Modifier.size(22.dp),
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                        colorFilter = ColorFilter.tint(Orange)
                     )
                 }
                 Column {
@@ -64,14 +64,15 @@ fun EtiquetasReceta(
                         text = "Etiquetas de la receta",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = DarkText,
                             fontSize = 18.sp
                         )
                     )
                     Text(
                         text = "Ayuda a otros a descubrirla por ocasión o dieta",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Brown,
+                            fontWeight = FontWeight.Bold
                         )
                     )
                 }
@@ -87,21 +88,25 @@ fun EtiquetasReceta(
                     Surface(
                         modifier = Modifier.clickable { onToggleEtiqueta(tag) },
                         shape = RoundedCornerShape(50),
-                        color = if (isSelected) Orange else MaterialTheme.colorScheme.surface
+                        color = if (isSelected) Orange else Color.White
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = tag,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                color = if (isSelected) Color.White else DarkText,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
                             if (isSelected) {
-                                Text("✓", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                                Image(
+                                    painter = painterResource(id = R.drawable.checkmark),
+                                    contentDescription = "Seleccionado",
+                                    modifier = Modifier.size(width = 10.dp, height = 8.dp)
+                                )
                             }
                         }
                     }
@@ -117,16 +122,19 @@ fun EtiquetasReceta(
                 OutlinedTextField(
                     value = nuevaEtiquetaText,
                     onValueChange = { nuevaEtiquetaText = it },
-                    placeholder = { Text("Añadir otra etiqueta...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
-                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Añadir otra etiqueta...", color = Color.Gray, fontSize = 14.sp) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp),
+                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
                     shape = RoundedCornerShape(50),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                        focusedTextColor = DarkText,
+                        unfocusedTextColor = DarkText
                     ),
                     singleLine = true
                 )
@@ -138,13 +146,14 @@ fun EtiquetasReceta(
                             nuevaEtiquetaText = ""
                         }
                     },
+                    modifier = Modifier.height(42.dp),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = Orange),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp)
                 ) {
                     Text(
                         "Agregar",
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                 }

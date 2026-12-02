@@ -35,7 +35,7 @@ fun ConfiguracionPrivacidad(
             text = "CONFIGURACIÓN DE PRIVACIDAD",
             style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = DarkTitleText,
                 letterSpacing = 1.sp
             )
         )
@@ -49,11 +49,10 @@ fun ConfiguracionPrivacidad(
                     shape = RoundedCornerShape(20.dp)
                 )
                 .clickable {
-                    // Exclusividad mutua: seleccionar pública deselecciona privada
                     onCompartirChange(true)
                 },
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
         ) {
             Row(
                 modifier = Modifier
@@ -69,33 +68,44 @@ fun ConfiguracionPrivacidad(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(MaterialTheme.colorScheme.surface, shape = CircleShape),
+                            .background(CirclePeachBg, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.public_24px),
                             contentDescription = "Pública",
                             modifier = Modifier.size(20.dp),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                            colorFilter = ColorFilter.tint(Orange)
                         )
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "Compartir receta (Pública)",
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = DarkTitleText,
                             fontSize = 16.sp
                         )
                         Text(
                             text = "La receta será visible para otros usuarios en la sección \"Explorar recetas\". Si no se activa, solo tú podrás verla.",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = Brown,
+                                lineHeight = 18.sp
+                            )
                         )
                     }
                 }
-                RadioButton(
-                    selected = compartirReceta,
-                    onClick = { onCompartirChange(true) },
-                    colors = RadioButtonDefaults.colors(selectedColor = Orange)
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .background(
+                            color = if (compartirReceta) Orange else Color.White,
+                            shape = CircleShape
+                        )
+                        .border(
+                            width = if (compartirReceta) 0.dp else 1.5.dp,
+                            color = if (compartirReceta) Color.Transparent else Color(0xFFC4C4C4),
+                            shape = CircleShape
+                        )
                 )
             }
         }
@@ -109,11 +119,10 @@ fun ConfiguracionPrivacidad(
                     shape = RoundedCornerShape(20.dp)
                 )
                 .clickable {
-                    // Exclusividad mutua: seleccionar privada deselecciona pública
                     onSecretaChange(true)
                 },
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
         ) {
             Row(
                 modifier = Modifier
@@ -129,33 +138,44 @@ fun ConfiguracionPrivacidad(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(MaterialTheme.colorScheme.surface, shape = CircleShape),
+                            .background(CirclePeachBg, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.lock_24px),
                             contentDescription = "Secreta",
                             modifier = Modifier.size(20.dp),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                            colorFilter = ColorFilter.tint(Orange)
                         )
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "Receta secreta (Privada)",
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = DarkTitleText,
                             fontSize = 16.sp
                         )
                         Text(
                             text = "Solo tú podrás acceder desde tu perfil a esta receta, autenticando con tu huella dactilar.",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = Brown,
+                                lineHeight = 18.sp
+                            )
                         )
                     }
                 }
-                RadioButton(
-                    selected = recetaSecreta,
-                    onClick = { onSecretaChange(true) },
-                    colors = RadioButtonDefaults.colors(selectedColor = Orange)
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .background(
+                            color = if (recetaSecreta) Orange else Color.White,
+                            shape = CircleShape
+                        )
+                        .border(
+                            width = if (recetaSecreta) 0.dp else 1.5.dp,
+                            color = if (recetaSecreta) Color.Transparent else Color(0xFFC4C4C4),
+                            shape = CircleShape
+                        )
                 )
             }
         }

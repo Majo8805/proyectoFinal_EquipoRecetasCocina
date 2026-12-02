@@ -31,7 +31,7 @@ import equipo.recetario.saborio.model.domain.Usuario
 
 @Composable
 fun BarraSuperiorAnadirReceta(
-    titulo: String = "Añadir Receta",
+    titulo: String = "Crear Receta",
     usuario: Usuario = usuarioMuestra,
     onVolverClick: () -> Unit,
     onNavigateToPerfil: () -> Unit = {}
