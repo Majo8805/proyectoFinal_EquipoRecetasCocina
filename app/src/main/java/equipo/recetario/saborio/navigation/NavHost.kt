@@ -96,7 +96,8 @@ fun AppNavHost(
                 viewModel = recetasViewModel,
                 onEditarClick = { recetaId ->
                     navController.navigate(VerAgregarEditarReceta(recetaId = recetaId, esEdicion = true))
-                }
+                },
+                onNavigateBack = { navController.popBackStack() }
             )
         }
         composable<VerPerfil> {

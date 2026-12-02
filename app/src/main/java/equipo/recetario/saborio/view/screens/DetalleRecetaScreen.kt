@@ -45,6 +45,7 @@ import equipo.recetario.saborio.model.domain.Ingrediente
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Orange
+import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.view.components.BarraSuperiorDetalle
 import equipo.recetario.saborio.view.components.EtiquetaEstrellas
 import equipo.recetario.saborio.view.components.EtiquetaTag
@@ -56,7 +57,8 @@ fun detalleRecetaScreen(
     receta: Receta,
     esPropia: Boolean,
     viewModel: RecetasViewModel = viewModel(),
-    onEditarClick: (String) -> Unit = {}
+    onEditarClick: (String) -> Unit = {},
+    onNavigateBack: () -> Unit = {}
 ) {
 
     var guardada by remember {
@@ -71,7 +73,10 @@ fun detalleRecetaScreen(
 
         item {
             BarraSuperiorDetalle(
-                usuario = usuario, onNavigateToPerfil = {})
+                usuario = usuario,
+                onNavigateToPerfil = {},
+                onNavigateBack = onNavigateBack
+            )
         }
 
         item {
@@ -183,9 +188,11 @@ fun seccionCalificacion(
             )
 
             Text(
-                text = "★★★★★", color = Orange, fontSize = 20.sp
+                text = "★★★★☆", color = Orange, fontSize = 20.sp
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         Box(
             modifier = Modifier
@@ -472,20 +479,31 @@ fun encabezadoAutor(
 ) {
 
     Row(
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        fotoAutor(usuario)
+        Row(
+            modifier = Modifier
+                .background(
+                    MaterialTheme.colorScheme.surfaceVariant,
+                    RoundedCornerShape(12.dp)
+                )
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            fotoAutor(usuario)
 
-        Spacer(
-            modifier = Modifier.width(10.dp)
-        )
+            Spacer(modifier = Modifier.width(10.dp))
 
-        Text(
-            text = receta.nombreAutor ?: "Autor",
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+            Text(
+                text = receta.nombreAutor ?: "Autor",
+                fontSize = 14.sp,
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
 
         Spacer(
             modifier = Modifier.weight(1f)
@@ -506,16 +524,12 @@ fun botonAccionReceta(
     onClick: () -> Unit
 ) {
 
-    val colorFondo = when {
-        esPropia -> Orange
-        guardada -> MaterialTheme.colorScheme.surface
-        else -> Orange
-    }
-
-    val colorTexto = when {
-        esPropia -> MaterialTheme.colorScheme.onPrimary
-        guardada -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onPrimary
+    val resaltado = esPropia || guardada
+    val colorFondo = if (resaltado) Orange else MaterialTheme.colorScheme.surfaceVariant
+    val colorTexto = if (resaltado) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        Orange
     }
 
     val texto = when {
@@ -524,7 +538,7 @@ fun botonAccionReceta(
         else -> "Guardar"
     }
 
-    Box(
+    Row(
         modifier = Modifier
             .clickable { onClick() }
             .background(
@@ -534,12 +548,24 @@ fun botonAccionReceta(
             .padding(
                 horizontal = 16.dp,
                 vertical = 8.dp
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Image(
+            painter = painterResource(R.drawable.guardar_icon),
+            contentDescription = if (esPropia) null else {
+                if (guardada) "Quitar de guardadas" else "Guardar receta"
+            },
+            modifier = Modifier.size(16.dp),
+            colorFilter = ColorFilter.tint(colorTexto)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
 
         Text(
             text = texto,
             color = colorTexto,
+            fontSize = 14.sp,
+            fontFamily = PlusJakartaSans,
             fontWeight = FontWeight.Bold
         )
     }

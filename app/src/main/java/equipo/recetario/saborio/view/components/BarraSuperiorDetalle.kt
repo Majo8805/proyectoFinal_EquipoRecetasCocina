@@ -10,12 +10,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
@@ -23,7 +25,8 @@ import equipo.recetario.saborio.model.domain.Usuario
 @Composable
 fun BarraSuperiorDetalle(
     usuario: Usuario,
-    onNavigateToPerfil: () -> Unit
+    onNavigateToPerfil: () -> Unit,
+    onNavigateBack: () -> Unit = {}
 ) {
 
     Row(
@@ -36,10 +39,22 @@ fun BarraSuperiorDetalle(
         verticalAlignment = Alignment.CenterVertically
     ) {
 
+        IconButton(onClick = onNavigateBack) {
+            Image(
+                painter = painterResource(R.drawable.arrow_back_24px),
+                contentDescription = "Regresar",
+                modifier = Modifier.size(24.dp),
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(4.dp))
+
         Text(
-            text = "Detalle de Receta",
-            fontSize = 20.sp,
+            text = "Detalle De Receta",
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
+            fontFamily = Epilogue,
             color = MaterialTheme.colorScheme.onBackground
         )
 
@@ -63,7 +78,7 @@ fun BarraSuperiorDetalle(
 @Preview(showBackground = true)
 @Composable
 fun preview(){
-    BarraSuperiorDetalle(usuarioMuestra,{})
+    BarraSuperiorDetalle(usuarioMuestra, {}, {})
 
 
 }

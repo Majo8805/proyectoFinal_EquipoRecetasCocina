@@ -7,7 +7,7 @@ val DesayunoBg = Color(0xFFF57C00)
 
 val ComidaBg = Color(0xFFD32F2F)
 
-val CenaBg = Color(0xFF512DA8)
+val CenaBg = Color(0xFF3F3A9D)
 
 val PostreBg = Color(0xFFC2185B)
 

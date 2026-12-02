@@ -40,7 +40,6 @@ import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.ui.theme.Brown
 import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.Orange
-import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.utilities.getColorByEtiqueta
 
@@ -139,7 +138,7 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.Black.copy(alpha = 0.6f)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
     ) {
         Row(
@@ -151,13 +150,13 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
                 contentDescription = "stars_icon",
                 modifier = Modifier
                     .size(16.dp),
-                colorFilter = ColorFilter.tint(Peach)
+                colorFilter = ColorFilter.tint(Orange)
             )
             Spacer(modifier = Modifier.width(4.dp))
 
             Text(
                 text = calificacion.toString(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
@@ -170,15 +169,15 @@ fun EtiquetaTag(texto: String) {
     val colores = getColorByEtiqueta(texto)
     Surface(
         color = colores.first,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(50)
     ) {
         Text(
             text = texto,
             color = colores.second,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             fontFamily = PlusJakartaSans,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
         )
     }
 }
