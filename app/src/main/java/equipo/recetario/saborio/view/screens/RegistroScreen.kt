@@ -530,12 +530,16 @@ fun botonCrearCuenta(
     viewModel: UsuarioViewModel,
     onRegistroExitoso: (Usuario) -> Unit
 ) {
+    var errorRegistro by remember { mutableStateOf<String?>(null) }
 
     Button(
         onClick = {
-            val usuario = viewModel.registrarUsuario()
-            if (usuario != null) {
-                onRegistroExitoso(usuario)
+            viewModel.registrarUsuario { exito, error ->
+                if (exito) {
+                    viewModel.usuarioActivo?.let(onRegistroExitoso)
+                } else {
+                    errorRegistro = error ?: "No se pudo crear la cuenta"
+                }
             }
         },
         enabled = viewModel.formularioValido(),
@@ -554,5 +558,13 @@ fun botonCrearCuenta(
         )
         Spacer(Modifier.width(8.dp))
         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+    }
+    errorRegistro?.let { mensaje ->
+        Text(
+            text = mensaje,
+            color = MaterialTheme.colorScheme.error,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }

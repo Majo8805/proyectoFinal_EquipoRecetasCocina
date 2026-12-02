@@ -112,7 +112,7 @@ fun AppNavHost(
                 }
             } else {
                 detalleRecetaScreen(
-                    usuario = usuario,
+                    usuario = usuarioActual,
                     receta = recetaCargada,
                     esPropia = ruta.esPropia,
                     viewModel = recetasViewModel,
