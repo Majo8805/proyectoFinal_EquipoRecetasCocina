@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,10 +21,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
+import equipo.recetario.saborio.ui.theme.Brown
+import equipo.recetario.saborio.ui.theme.LightBrownGrey
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.WhiteText
-import equipo.recetario.saborio.utilities.getColorByEtiqueta
+import equipo.recetario.saborio.utilities.EtiquetasPredeterminadas
 
 @Composable
 fun FiltrosCategorias(
@@ -34,7 +35,17 @@ fun FiltrosCategorias(
     onCategoriaSelected: (String) -> Unit
 ) {
     val categorias = remember(etiquetas) {
-        listOf("Todas") + etiquetas.map { it.nombre }.distinct() + "Otras"
+        val nombresPredeterminados = etiquetas
+            .filter { etiqueta ->
+                etiqueta.esPredeterminada ||
+                    EtiquetasPredeterminadas.listaEtiquetas.any {
+                        it.equals(etiqueta.nombre, ignoreCase = true)
+                    }
+            }
+            .map { it.nombre }
+            .distinct()
+
+        listOf("Todas") + nombresPredeterminados + "Otras"
     }
 
     LazyRow(
@@ -43,17 +54,12 @@ fun FiltrosCategorias(
     ) {
         items(categorias) { categoria ->
             val esActiva = categoria == categoriaSeleccionada
-            val coloresEtiqueta = if (categoria == "Todas" || categoria == "Otras") {
-                MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurface
-            } else {
-                getColorByEtiqueta(categoria)
-            }
 
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(24.dp))
                     .background(
-                        color = if (esActiva) Orange else coloresEtiqueta.first
+                        color = if (esActiva) Orange else LightBrownGrey
                     )
                     .clickable {
                         onCategoriaSelected(categoria)
@@ -62,7 +68,7 @@ fun FiltrosCategorias(
             ) {
                 Text(
                     text = categoria,
-                    color = if (esActiva) WhiteText else coloresEtiqueta.second,
+                    color = if (esActiva) WhiteText else Brown,
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
@@ -79,7 +85,11 @@ fun FiltrosCategoriasPreview() {
     FiltrosCategorias(
         categoriaSeleccionada = categoriaPrueba,
         etiquetas = listOf("Comida", "Cena", "Vegetariana").mapIndexed { index, nombre ->
-            EtiquetaEntity(id = index + 1, nombre = nombre)
+            EtiquetaEntity(
+                id = index + 1,
+                nombre = nombre,
+                esPredeterminada = true
+            )
         },
         onCategoriaSelected = { categoriaPrueba = it }
     )

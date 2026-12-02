@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.ui.theme.*
+import equipo.recetario.saborio.utilities.EtiquetasPredeterminadas
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -27,11 +28,7 @@ fun EtiquetasReceta(
     onAddCustomEtiqueta: (String) -> Boolean
 ) {
     var nuevaEtiquetaText by remember { mutableStateOf("") }
-    val etiquetasPredeterminadas = listOf(
-        "Cena", "Comida", "Desayuno", "Postre",
-        "Snack", "Saludable", "Bebida", "Vegetariana",
-        "Ensalada", "Panaderia"
-    )
+    val etiquetasPredeterminadas = EtiquetasPredeterminadas.listaEtiquetas
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -111,6 +108,39 @@ fun EtiquetasReceta(
                         }
                     }
                 }
+
+                etiquetasSeleccionadas
+                    .filter { tag ->
+                        etiquetasPredeterminadas.none {
+                            it.equals(tag, ignoreCase = true)
+                        }
+                    }
+                    .distinctBy { it.lowercase() }
+                    .forEach { tag ->
+                        Surface(
+                            modifier = Modifier.clickable { onToggleEtiqueta(tag) },
+                            shape = RoundedCornerShape(50),
+                            color = Orange
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = tag,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                                Image(
+                                    painter = painterResource(id = R.drawable.checkmark),
+                                    contentDescription = "Seleccionado",
+                                    modifier = Modifier.size(width = 10.dp, height = 8.dp)
+                                )
+                            }
+                        }
+                    }
             }
 
 
@@ -125,7 +155,7 @@ fun EtiquetasReceta(
                     placeholder = { Text("Añadir otra etiqueta...", color = Color.Gray, fontSize = 14.sp) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp),
+                        .height(56.dp),
                     textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
                     shape = RoundedCornerShape(50),
                     colors = OutlinedTextFieldDefaults.colors(
