@@ -1,12 +1,25 @@
 package equipo.recetario.saborio.viewModel
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import equipo.recetario.saborio.R
+import equipo.recetario.saborio.model.data.database.SaborioDatabase
+import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
+import equipo.recetario.saborio.model.data.database.entities.PasoEntity
+import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
+import equipo.recetario.saborio.model.data.database.entities.RecetaEtiquetaCrossRef
 import equipo.recetario.saborio.model.data.listaRecetas
+import equipo.recetario.saborio.model.domain.Ingrediente
+import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.view.components.IngredienteItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * ViewModel que gestiona el estado y realiza las validaciones para la pantalla
@@ -108,10 +121,6 @@ class AgregarEditarRecetaViewModel : ViewModel() {
         validarDescripcion(nuevaDescripcion)
     }
 
-    /**
-     * Alterna la opción de compartir (pública).
-     * Garantiza exclusividad mutua con 'recetaSecreta' (privada).
-     */
     fun actualizarCompartirReceta(compartir: Boolean) {
         if (compartir) {
             compartirReceta = true
@@ -122,10 +131,6 @@ class AgregarEditarRecetaViewModel : ViewModel() {
         }
     }
 
-    /**
-     * Alterna la opción de receta secreta (privada).
-     * Garantiza exclusividad mutua con 'compartirReceta' (pública).
-     */
     fun actualizarRecetaSecreta(secreta: Boolean) {
         if (secreta) {
             recetaSecreta = true
@@ -302,5 +307,117 @@ class AgregarEditarRecetaViewModel : ViewModel() {
         val esValido = vNombre && vDescripcion && vIngredientes && vPasos && vEtiquetas && vEnlace
         errorGeneral = if (!esValido) "Revisa los campos para continuar" else null
         return esValido
+    }
+
+    /**
+     * Guarda o actualiza la receta en la base de datos Room usando una transacción atómica.
+     */
+    fun guardarRecetaEnRoom(
+        context: Context,
+        idUsuario: Int = 1,
+        onExito: () -> Unit
+    ) {
+        if (!validarFormularioCompleto()) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val db = SaborioDatabase.getInstance(context)
+                val dao = db.recetaEscrituraDao()
+
+                val idInt = if (esEdicion && !recetaIdEdicion.isNullOrBlank()) {
+                    recetaIdEdicion?.toIntOrNull() ?: 0
+                } else {
+                    0
+                }
+
+                val nombreFoto = try {
+                    fotoDrawableRes?.let { context.resources.getResourceEntryName(it) } ?: "cookies"
+                } catch (e: Exception) {
+                    "cookies"
+                }
+
+                val recetaEntity = RecetaEntity(
+                    id = idInt,
+                    idUsuario = idUsuario,
+                    nombre = nombreReceta,
+                    descripcionBreve = descripcionReceta,
+                    fotografia = nombreFoto,
+                    enlaceWeb = enlaceFuenteUrl.ifBlank { null },
+                    esPublica = compartirReceta,
+                    esSecreta = recetaSecreta
+                )
+
+                val ingredientesEntities = listaIngredientes.map { item ->
+                    IngredienteEntity(
+                        idReceta = idInt,
+                        nombre = item.nombre,
+                        cantidad = item.cantidad.toDoubleOrNull() ?: 1.0,
+                        unidadMedida = item.unidad
+                    )
+                }
+
+                val pasosEntities = listaPasos.mapIndexed { index, pasoText ->
+                    PasoEntity(
+                        idReceta = idInt,
+                        numero = index + 1,
+                        descripcion = pasoText
+                    )
+                }
+
+                val etiquetasCrossRefs = etiquetasSeleccionadas.mapIndexed { index, _ ->
+                    RecetaEtiquetaCrossRef(
+                        idReceta = idInt,
+                        idEtiqueta = index + 1
+                    )
+                }
+
+                val recetaIdResultado = dao.guardarOActualizarRecetaCompleta(
+                    receta = recetaEntity,
+                    ingredientes = ingredientesEntities,
+                    pasos = pasosEntities,
+                    etiquetasCrossRef = etiquetasCrossRefs
+                )
+
+                val nuevaRecetaDomain = Receta(
+                    id = recetaIdResultado.toString(),
+                    nombre = nombreReceta,
+                    descripcionBreve = descripcionReceta,
+                    fotografia = fotoDrawableRes ?: R.drawable.cookies,
+                    ingredientes = listaIngredientes.map {
+                        Ingrediente(it.nombre, it.cantidad.toDoubleOrNull() ?: 1.0, it.unidad)
+                    },
+                    pasosPreparacion = listaPasos.toList(),
+                    etiquetas = etiquetasSeleccionadas.toList(),
+                    enlaceWeb = enlaceFuenteUrl.ifBlank { null },
+                    esPublica = compartirReceta,
+                    esSecreta = recetaSecreta,
+                    nombreAutor = "Mi Usuario",
+                    calificacion = 5.0,
+                    esGuardada = false,
+                    cantidadCalificaciones = 1
+                )
+
+                if (esEdicion) {
+                    listaRecetas = listaRecetas.map {
+                        if (it.id == recetaIdResultado.toString() || it.id == recetaIdEdicion) {
+                            nuevaRecetaDomain
+                        } else {
+                            it
+                        }
+                    }
+                } else {
+                    listaRecetas = listaRecetas + nuevaRecetaDomain
+                }
+
+                withContext(Dispatchers.Main) {
+                    onExito()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                withContext(Dispatchers.Main) {
+                    errorGeneral = "Error al guardar en la base de datos: ${e.localizedMessage}"
+                }
+            }
+        }
     }
 }

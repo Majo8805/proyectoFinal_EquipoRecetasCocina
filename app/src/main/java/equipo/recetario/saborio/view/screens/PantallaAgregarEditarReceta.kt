@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,8 @@ fun PantallaAgregarEditarReceta(
     onNavigateToPerfil: () -> Unit = {},
     viewModel: AgregarEditarRecetaViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+
     LaunchedEffect(key1 = recetaId, key2 = esEdicion) {
         viewModel.cargarRecetaParaEditar(recetaId, esEdicion)
     }
@@ -225,9 +228,12 @@ fun PantallaAgregarEditarReceta(
                 // 9. BOTÓN DE GUARDAR Y DESCARTAR CAMBIOS
                 AccionesGuardado(
                     onGuardarClick = {
-                        if (viewModel.validarFormularioCompleto()) {
-                            onGuardarExitoso()
-                        }
+                        viewModel.guardarRecetaEnRoom(
+                            context = context,
+                            onExito = {
+                                onGuardarExitoso()
+                            }
+                        )
                     },
                     onDescartarClick = {
                         onVolverClick()
