@@ -9,12 +9,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,6 +37,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -45,14 +45,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import equipo.recetario.saborio.R
+import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.Orange
+import equipo.recetario.saborio.model.domain.Usuario
+import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.view.components.CampoRegistro
 import equipo.recetario.saborio.view.components.SelectorGenero
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
@@ -60,7 +63,7 @@ import equipo.recetario.saborio.viewModel.UsuarioViewModel
 @Composable
 fun tarjetaRegistro(
     viewModel: UsuarioViewModel,
-    onRegistroExitoso: () -> Unit
+    onRegistroExitoso: (Usuario) -> Unit
 ) {
 
     Card(
@@ -114,7 +117,13 @@ fun campoNombre(
         value = viewModel.nombre,
         onValueChange = viewModel::actualizarNombre,
         placeholder = "Sofía Valenzuela",
-        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) }
+        leadingIcon = {
+        Icon(
+            painter = painterResource(R.drawable.ic_persona),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        }
     )
 
     Spacer(
@@ -140,7 +149,13 @@ fun campoCorreo(
         value = viewModel.correo,
         onValueChange = viewModel::actualizarCorreo,
         placeholder = "chef@correo.com",
-        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) }
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_mail),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     )
 
     if (viewModel.correo.isNotBlank()) {
@@ -196,9 +211,20 @@ fun campoFechaNacimiento(
             onValueChange = {},
             readOnly = true,
             placeholder = {
-                Text("DD / MM / AAAA")
+                Text(
+                    text = "DD / MM / AAAA",
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 14.sp
+                )
             },
-            leadingIcon = { Text("▦", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_calendario),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -249,6 +275,15 @@ fun campoFechaNacimiento(
         ) {
             DatePicker(state = estadoCalendario)
         }
+    }
+
+    if (viewModel.fechaNacimiento.isNotBlank() && !viewModel.fechaNacimientoValida()) {
+        Text(
+            text = "Ingresa una fecha válida anterior a hoy",
+            color = Color.Red,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 
     Spacer(
@@ -336,13 +371,30 @@ fun CampoPassword(
         onValueChange = onValueChange,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         placeholder = {
-            Text(placeholder)
+            Text(
+                text = placeholder,
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp
+            )
         },
-        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(
+                    if (confirmacion) R.drawable.ic_reintentarcontra else R.drawable.ic_lock
+                ),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
         trailingIcon = {
             if (confirmacion) {
                 if (coincide) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = "Las contraseñas coinciden", tint = Color(0xFF2E7D32))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check_circle_green),
+                        contentDescription = "Las contraseñas coinciden",
+                        tint = Color(0xFF167C2D)
+                    )
                 }
             } else {
                 IconButton(
@@ -352,9 +404,12 @@ fun CampoPassword(
                         else "Mostrar contraseña"
                     }
                 ) {
-                    Text(
-                        text = if (visible) "◉̸" else "◉",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(
+                        painter = painterResource(
+                            if (visible) R.drawable.ic_nodecir else R.drawable.ic_eye
+                        ),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -383,11 +438,25 @@ fun campoPassword(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = "Contraseña", fontWeight = FontWeight.SemiBold)
-        Text(
-            text = if (viewModel.password.length >= 8) "✓ Mínimo 8 caracteres" else "Mínimo 8 caracteres",
-            color = if (viewModel.password.length >= 8) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (viewModel.password.length >= 8) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check_circle_green),
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = Color(0xFF167C2D)
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                text = "Mínimo 8 caracteres",
+                color = if (viewModel.password.length >= 8) Color(0xFF167C2D)
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 
     Spacer(
@@ -399,6 +468,14 @@ fun campoPassword(
         onValueChange = viewModel::actualizarPassword,
         placeholder = "Mínimo 8 caracteres"
     )
+
+    if (viewModel.password.isNotEmpty() && viewModel.password.length < 8) {
+        Text(
+            text = "La contraseña debe tener al menos 8 caracteres",
+            color = Color.Red,
+            fontSize = 12.sp
+        )
+    }
 
     Spacer(
         modifier = Modifier.height(20.dp)
@@ -433,15 +510,7 @@ fun campoConfirmPassword(
             modifier = Modifier.height(4.dp)
         )
 
-        if (viewModel.passwordsCoinciden()) {
-
-            Text(
-                text = "✓ Las contraseñas coinciden",
-                color = Color(0xFF2E7D32),
-                fontSize = 12.sp
-            )
-
-        } else {
+        if (!viewModel.passwordsCoinciden()) {
 
             Text(
                 text = "Las contraseñas no coinciden",
@@ -459,13 +528,14 @@ fun campoConfirmPassword(
 @Composable
 fun botonCrearCuenta(
     viewModel: UsuarioViewModel,
-    onRegistroExitoso: () -> Unit
+    onRegistroExitoso: (Usuario) -> Unit
 ) {
 
     Button(
         onClick = {
-            if (viewModel.registrarUsuario() != null) {
-                onRegistroExitoso()
+            val usuario = viewModel.registrarUsuario()
+            if (usuario != null) {
+                onRegistroExitoso(usuario)
             }
         },
         enabled = viewModel.formularioValido(),
@@ -474,11 +544,15 @@ fun botonCrearCuenta(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(58.dp)
+            .height(54.dp),
+        shape = RoundedCornerShape(28.dp)
     ) {
 
         Text(
-            text = "Crear Cuenta"
+            text = "Crear Cuenta",
+            fontWeight = FontWeight.SemiBold
         )
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
     }
 }

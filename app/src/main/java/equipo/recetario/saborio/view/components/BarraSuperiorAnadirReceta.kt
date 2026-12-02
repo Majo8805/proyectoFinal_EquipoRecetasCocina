@@ -3,12 +3,7 @@ package equipo.recetario.saborio.view.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,12 +23,15 @@ import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
+import equipo.recetario.saborio.ui.theme.DarkText
+import equipo.recetario.saborio.ui.theme.PlusJakartaSans
+import equipo.recetario.saborio.ui.theme.SaborioTheme
 
 @Composable
 fun BarraSuperiorAnadirReceta(
     titulo: String = "Crear Receta",
     usuario: Usuario = usuarioMuestra,
-    onVolverClick: () -> Unit,
+    onVolverClick: () -> Unit = {},
     onNavigateToPerfil: () -> Unit = {}
 ) {
     Row(
@@ -43,9 +41,9 @@ fun BarraSuperiorAnadirReceta(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Image(
-            painter = painterResource(id = R.drawable.arrow_back_icon),
+            painter = painterResource(id = R.drawable.arrow_back_24px),
             contentDescription = "Regresar",
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+            colorFilter = ColorFilter.tint(DarkText),
             modifier = Modifier
                 .size(28.dp)
                 .clickable(
@@ -60,8 +58,9 @@ fun BarraSuperiorAnadirReceta(
             text = titulo,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 20.sp
+                color = DarkText,
+                fontSize = 22.sp,
+                fontFamily = PlusJakartaSans
             )
         )
 
@@ -83,10 +82,12 @@ fun BarraSuperiorAnadirReceta(
 @Composable
 @Preview(showBackground = true)
 fun BarraSuperiorAnadirRecetaPreview() {
-    BarraSuperiorAnadirReceta(
-        titulo = "Editar Receta",
-        usuario = usuarioMuestra,
-        onVolverClick = {},
-        onNavigateToPerfil = {}
-    )
+    SaborioTheme {
+        BarraSuperiorAnadirReceta(
+            titulo = "Crear Receta",
+            usuario = usuarioMuestra,
+            onVolverClick = {},
+            onNavigateToPerfil = {}
+        )
+    }
 }

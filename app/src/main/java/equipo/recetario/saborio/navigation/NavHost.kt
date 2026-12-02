@@ -3,6 +3,9 @@ package equipo.recetario.saborio.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -30,10 +33,12 @@ fun AppNavHost(
     usuario: Usuario, modoOscuro: Boolean = false, onModoOscuroChange: (Boolean) -> Unit = {}
 ) {
     val navController = rememberNavController()
+    var usuarioActual by remember { mutableStateOf(usuario) }
     NavHost(navController = navController, startDestination = VerLogin) {
         composable<VerLogin> {
             loginScreen(
-                onLoginClick = {
+                onLoginClick = { usuarioAutenticado ->
+                    usuarioActual = usuarioAutenticado
                     navController.navigate(VerMisRecetas) {
                         popUpTo<VerLogin> { inclusive = true }
                     }
@@ -41,7 +46,7 @@ fun AppNavHost(
             )
         }
         composable<VerMisRecetas> {
-            PrincipalScreen(usuario, "Inicio", onNavigateToInicio = { }, onNavigateToExplorar = {
+            PrincipalScreen(usuarioActual, "Inicio", onNavigateToInicio = { }, onNavigateToExplorar = {
                 navController.navigate(VerExplorar)
             }, onNavigateToGuardadas = {
                 navController.navigate(VerGuardadas)
@@ -57,7 +62,7 @@ fun AppNavHost(
         }
         composable<VerExplorar> {
             PrincipalScreen(
-                usuario,
+                usuarioActual,
                 "Explorar",
                 onNavigateToInicio = { navController.navigate(VerMisRecetas) },
                 onNavigateToExplorar = { },
@@ -72,7 +77,7 @@ fun AppNavHost(
         }
         composable<VerGuardadas> {
             PrincipalScreen(
-                usuario,
+                usuarioActual,
                 "Guardadas",
                 onNavigateToInicio = { navController.navigate(VerMisRecetas) },
                 onNavigateToExplorar = { navController.navigate(VerExplorar) },
@@ -120,7 +125,7 @@ fun AppNavHost(
         }
         composable<VerPerfil> {
             PerfilScreen(
-                usuario,
+                usuarioActual,
                 onNavigateToInicio = { navController.navigate(VerMisRecetas) },
                 onNavigateToExplorar = { navController.navigate(VerExplorar) },
                 onNavigateToGuardadas = { navController.navigate(VerGuardadas) },
@@ -140,7 +145,7 @@ fun AppNavHost(
         composable<VerAgregarEditarReceta> { backStackEntry ->
             val ruta = backStackEntry.toRoute<VerAgregarEditarReceta>()
             PantallaAgregarEditarReceta(
-                usuario = usuario,
+                usuario = usuarioActual,
                 recetaId = ruta.recetaId,
                 esEdicion = ruta.esEdicion,
                 onVolverClick = { navController.popBackStack() },
@@ -150,13 +155,13 @@ fun AppNavHost(
         }
         composable<VerEditarPerfil> {
             EditarPerfilScreen(
-                usuario,
+                usuarioActual,
                 onGuardarClick = { navController.popBackStack() },
                 onCancelarClick = { navController.popBackStack() })
         }
         composable<VerRecetasSecretas> {
             RecetasSecretasScreen(
-                recetas = getRecetasSecretas(usuario.nombre),
+                recetas = getRecetasSecretas(usuarioActual.nombre),
                 onRecetaClick = { receta ->
                     navController.navigate(
                         VerDetalleReceta(

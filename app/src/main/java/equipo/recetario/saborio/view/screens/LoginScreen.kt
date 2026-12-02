@@ -17,10 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -51,13 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.R
+import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Orange
+import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.view.components.selectorAutenticacion
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
 
 @Composable
 fun loginScreen(
-    onLoginClick: () -> Unit
+    onLoginClick: (Usuario) -> Unit
 ) {
     var esRegistro by remember { mutableStateOf(false) }
     var correo by remember { mutableStateOf("") }
@@ -131,6 +129,7 @@ fun loginScreen(
                 onPasswordChange = { password = it },
                 passwordVisible = passwordVisible,
                 onPasswordVisibilityChange = { passwordVisible = !passwordVisible },
+                viewModel = usuarioViewModel,
                 onLoginClick = onLoginClick
             )
         }
@@ -145,11 +144,11 @@ private fun tarjetaLogin(
     onPasswordChange: (String) -> Unit,
     passwordVisible: Boolean,
     onPasswordVisibilityChange: () -> Unit,
-    onLoginClick: () -> Unit
+    viewModel: UsuarioViewModel,
+    onLoginClick: (Usuario) -> Unit
 ) {
-    val correoValido = correo.isNotBlank() &&
-        correo.contains("@") &&
-        correo.endsWith(".com")
+    var credencialesIncorrectas by remember { mutableStateOf(false) }
+    val correoValido = viewModel.correoValido(correo)
     val puedeIniciarSesion = correoValido && password.isNotBlank()
 
     Card(
@@ -166,9 +165,18 @@ private fun tarjetaLogin(
             Spacer(Modifier.height(8.dp))
             CampoLogin(
                 value = correo,
-                onValueChange = onCorreoChange,
+                onValueChange = {
+                    onCorreoChange(it)
+                    credencialesIncorrectas = false
+                },
                 placeholder = "chef@correo.com",
-                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) }
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mail),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             )
             if (correo.isNotBlank() && !correoValido) {
                 Text(
@@ -200,9 +208,18 @@ private fun tarjetaLogin(
             Spacer(Modifier.height(8.dp))
             CampoLogin(
                 value = password,
-                onValueChange = onPasswordChange,
+                onValueChange = {
+                    onPasswordChange(it)
+                    credencialesIncorrectas = false
+                },
                 placeholder = "************",
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lock),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
                 trailingIcon = {
                     IconButton(
                         onClick = onPasswordVisibilityChange,
@@ -211,9 +228,12 @@ private fun tarjetaLogin(
                             else "Mostrar contraseña"
                         }
                     ) {
-                        Text(
-                            text = if (passwordVisible) "◉̸" else "◉",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            painter = painterResource(
+                                if (passwordVisible) R.drawable.ic_nodecir else R.drawable.ic_eye
+                            ),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -228,9 +248,25 @@ private fun tarjetaLogin(
                 )
             }
 
+            if (credencialesIncorrectas) {
+                Text(
+                    text = "Correo o contraseña incorrectos",
+                    color = Color.Red,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
             Spacer(Modifier.height(24.dp))
             Button(
-                onClick = onLoginClick,
+                onClick = {
+                    val usuario = viewModel.autenticar(correo, password)
+                    if (usuario == null) {
+                        credencialesIncorrectas = true
+                    } else {
+                        onLoginClick(usuario)
+                    }
+                },
                 enabled = puedeIniciarSesion,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -240,7 +276,11 @@ private fun tarjetaLogin(
             ) {
                 Text("Iniciar Sesión", fontSize = 16.sp)
                 Spacer(Modifier.width(8.dp))
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_right),
+                    contentDescription = null,
+                    tint = Color.White
+                )
             }
         }
     }
@@ -258,7 +298,14 @@ private fun CampoLogin(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(placeholder) },
+        placeholder = {
+            Text(
+                text = placeholder,
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp
+            )
+        },
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         visualTransformation = if (passwordVisible) {
@@ -284,5 +331,5 @@ private fun CampoLogin(
 @Composable
 @Preview
 fun LoginScreenPreview(){
-loginScreen { {} }
+loginScreen { }
 }

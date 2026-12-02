@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,14 +68,16 @@ fun ListaIngredientes(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = DarkText,
-                            fontSize = 18.sp
+                            fontSize = 18.sp,
+                            fontFamily = PlusJakartaSans
                         )
                     )
                     Text(
                         text = "Agrega proporciones exactas",
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = Brown,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = PlusJakartaSans
                         )
                     )
                 }
@@ -98,19 +101,21 @@ fun ListaIngredientes(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("⋮⋮", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text("⋮⋮", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = PlusJakartaSans)
                             Column {
                                 Text(
                                     text = item.nombre,
                                     fontWeight = FontWeight.Bold,
                                     color = DarkText,
-                                    fontSize = 15.sp
+                                    fontSize = 15.sp,
+                                    fontFamily = PlusJakartaSans
                                 )
                                 Text(
                                     text = "${item.cantidad} ${item.unidad}",
                                     color = Orange,
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = PlusJakartaSans
                                 )
                             }
                         }
@@ -138,17 +143,17 @@ fun ListaIngredientes(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedTextField(
                         value = ingredienteInput,
                         onValueChange = { ingredienteInput = it },
-                        placeholder = { Text("Ingrediente (ej. Salsa de tomate)", color = Color.Gray, fontSize = 14.sp) },
+                        placeholder = { Text("Ingrediente (ej. Salsa de tomate)", color = Color.Gray, fontSize = 13.sp, fontFamily = PlusJakartaSans) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
+                            .height(40.dp),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkText, fontFamily = PlusJakartaSans),
                         shape = RoundedCornerShape(50),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
@@ -163,16 +168,16 @@ fun ListaIngredientes(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
                             value = cantidadInput,
                             onValueChange = { cantidadInput = it },
-                            placeholder = { Text("Cantidad (ej. 2)", color = Color.Gray, fontSize = 14.sp) },
+                            placeholder = { Text("Cantidad (ej. 2)", color = Color.Gray, fontSize = 13.sp, fontFamily = PlusJakartaSans) },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp),
-                            textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
+                                .height(40.dp),
+                            textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkText, fontFamily = PlusJakartaSans),
                             shape = RoundedCornerShape(50),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.White,
@@ -195,13 +200,13 @@ fun ListaIngredientes(
                                 value = unidadSeleccionada,
                                 onValueChange = {},
                                 readOnly = true,
-                                placeholder = { Text("Unidad de medida", color = Color.Gray, fontSize = 13.sp) },
+                                placeholder = { Text("Unidad de medida", color = Color.Gray, fontSize = 12.sp, fontFamily = PlusJakartaSans) },
                                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedComboBox) },
                                 modifier = Modifier
                                     .menuAnchor()
                                     .fillMaxWidth()
-                                    .height(48.dp),
-                                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkText),
+                                    .height(40.dp),
+                                textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = DarkText, fontFamily = PlusJakartaSans),
                                 shape = RoundedCornerShape(50),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = Color.White,
@@ -221,7 +226,7 @@ fun ListaIngredientes(
                             ) {
                                 opcionesUnidades.forEach { opcion ->
                                     DropdownMenuItem(
-                                        text = { Text(opcion, color = DarkText) },
+                                        text = { Text(opcion, color = DarkText, fontFamily = PlusJakartaSans) },
                                         onClick = {
                                             unidadSeleccionada = opcion
                                             expandedComboBox = false
@@ -249,10 +254,10 @@ fun ListaIngredientes(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp),
+                            .height(38.dp),
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(containerColor = Orange),
-                        contentPadding = PaddingValues(vertical = 4.dp)
+                        contentPadding = PaddingValues(vertical = 2.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -267,7 +272,9 @@ fun ListaIngredientes(
                             Text(
                                 "Añadir ingrediente",
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = PlusJakartaSans,
+                                fontSize = 13.sp
                             )
                         }
                     }
