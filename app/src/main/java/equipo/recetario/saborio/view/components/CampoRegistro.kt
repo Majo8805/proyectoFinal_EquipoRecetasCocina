@@ -16,7 +16,9 @@ import androidx.compose.ui.unit.dp
 fun CampoRegistro(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String
+    placeholder: String,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null
 ) {
 
     OutlinedTextField(
@@ -29,6 +31,8 @@ fun CampoRegistro(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
         shape = RoundedCornerShape(24.dp),
         modifier = Modifier
             .fillMaxWidth()

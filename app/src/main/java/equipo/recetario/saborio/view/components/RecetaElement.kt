@@ -40,7 +40,6 @@ import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.ui.theme.Brown
 import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.Orange
-import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.utilities.getColorByEtiqueta
 
@@ -139,7 +138,7 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.Black.copy(alpha = 0.6f)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
     ) {
         Row(
@@ -151,13 +150,13 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
                 contentDescription = "stars_icon",
                 modifier = Modifier
                     .size(16.dp),
-                colorFilter = ColorFilter.tint(Peach)
+                colorFilter = ColorFilter.tint(Orange)
             )
             Spacer(modifier = Modifier.width(4.dp))
 
             Text(
                 text = calificacion.toString(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
@@ -166,19 +165,23 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
 }
 
 @Composable
-fun EtiquetaTag(texto: String) {
+fun EtiquetaTag(texto: String, grande: Boolean = false) {
     val colores = getColorByEtiqueta(texto)
+    val colorTextoGrande = if (colores.second == Color.White) colores.first else colores.second
     Surface(
-        color = colores.first,
-        shape = RoundedCornerShape(16.dp)
+        color = if (grande) MaterialTheme.colorScheme.surfaceVariant else colores.first,
+        shape = RoundedCornerShape(50)
     ) {
         Text(
             text = texto,
-            color = colores.second,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
+            color = if (grande) colorTextoGrande else colores.second,
+            fontSize = if (grande) 14.sp else 12.sp,
+            fontWeight = FontWeight.SemiBold,
             fontFamily = PlusJakartaSans,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            modifier = Modifier.padding(
+                horizontal = if (grande) 16.dp else 10.dp,
+                vertical = if (grande) 8.dp else 3.dp
+            )
         )
     }
 }

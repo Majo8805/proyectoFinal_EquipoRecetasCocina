@@ -1,12 +1,14 @@
 package equipo.recetario.saborio.view.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -25,27 +28,24 @@ fun selectorAutenticacion(
     onNavigateLogin: () -> Unit,
     onNavigateRegistro: () -> Unit
 ) {
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant,
-                RoundedCornerShape(50.dp)
-            )
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(50.dp))
             .padding(6.dp)
+            .selectableGroup()
     ) {
-
         ButtonSelector(
             modifier = Modifier.weight(1f),
             texto = "Iniciar Sesión",
+            icono = "⇥",
             seleccionado = !esRegistro,
             onClick = onNavigateLogin
         )
-
         ButtonSelector(
             modifier = Modifier.weight(1f),
             texto = "Registro",
+            icono = "♙+",
             seleccionado = esRegistro,
             onClick = onNavigateRegistro
         )
@@ -53,39 +53,45 @@ fun selectorAutenticacion(
 }
 
 @Composable
-fun ButtonSelector(
+private fun ButtonSelector(
     modifier: Modifier = Modifier,
     texto: String,
+    icono: String,
     seleccionado: Boolean,
     onClick: () -> Unit
 ) {
-
     Box(
         modifier = modifier
             .background(
-                if (seleccionado) MaterialTheme.colorScheme.surface
-                else Color.Transparent,
+                if (seleccionado) MaterialTheme.colorScheme.surface else Color.Transparent,
                 RoundedCornerShape(50.dp)
             )
-            .clickable {
-                onClick()
-            }
-            .padding(
-                vertical = 14.dp
-            ),
+            .selectable(
+                selected = seleccionado,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-
-        Text(
-            text = texto,
-            color = if (seleccionado) Orange else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = icono,
+                color = if (seleccionado) Orange else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = texto,
+                color = if (seleccionado) Orange else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
 @Preview
 @Composable
-fun previewSelector(){
-    selectorAutenticacion(true, {},{})
+fun previewSelector() {
+    selectorAutenticacion(true, {}, {})
 }
