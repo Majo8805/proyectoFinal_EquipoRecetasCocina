@@ -591,11 +591,11 @@ fun heroReceta(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
             receta.etiquetas.take(3).forEach {
-                EtiquetaTag(it)
+                EtiquetaTag(it, grande = true)
             }
         }
 

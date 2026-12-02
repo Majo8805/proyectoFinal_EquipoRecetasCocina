@@ -165,19 +165,23 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
 }
 
 @Composable
-fun EtiquetaTag(texto: String) {
+fun EtiquetaTag(texto: String, grande: Boolean = false) {
     val colores = getColorByEtiqueta(texto)
+    val colorTextoGrande = if (colores.second == Color.White) colores.first else colores.second
     Surface(
-        color = colores.first,
+        color = if (grande) MaterialTheme.colorScheme.surfaceVariant else colores.first,
         shape = RoundedCornerShape(50)
     ) {
         Text(
             text = texto,
-            color = colores.second,
-            fontSize = 12.sp,
+            color = if (grande) colorTextoGrande else colores.second,
+            fontSize = if (grande) 14.sp else 12.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = PlusJakartaSans,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+            modifier = Modifier.padding(
+                horizontal = if (grande) 16.dp else 10.dp,
+                vertical = if (grande) 8.dp else 3.dp
+            )
         )
     }
 }
