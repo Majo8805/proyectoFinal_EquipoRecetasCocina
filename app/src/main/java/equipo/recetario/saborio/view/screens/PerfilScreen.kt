@@ -57,9 +57,11 @@ import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Brown
+import equipo.recetario.saborio.ui.theme.DarkTitleText
 import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.LightBrown
 import equipo.recetario.saborio.ui.theme.LightBrownGrey
+import equipo.recetario.saborio.ui.theme.LighterBrownGrey
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
@@ -189,7 +191,7 @@ fun TarjetaEncabezadoPerfil(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
     ) {
         Column(
             modifier = Modifier
@@ -243,7 +245,7 @@ fun EncabezadoPerfil(usuario: Usuario) {
             fontFamily = Epilogue,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
+            color = DarkTitleText
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -306,7 +308,7 @@ fun BotonEditarPerfil(onClick: () -> Unit) {
         modifier = Modifier.height(40.dp),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = LightBrownGrey,
+            containerColor = Color(0xFFEAE6E0),
             contentColor = Brown
         ),
         elevation = null
@@ -367,7 +369,7 @@ fun TarjetaFolderSecretas(cantidad: Int, onDesbloquearClick: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -396,7 +398,7 @@ fun TarjetaFolderSecretas(cantidad: Int, onDesbloquearClick: () -> Unit) {
                         fontSize = 18.sp,
                         fontFamily = Epilogue,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = DarkTitleText
                     )
                     Text(
                         text = "$cantidad recetas secretas",
@@ -437,7 +439,7 @@ fun TarjetaGrafica(titulo: String, imagen: Int) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -445,7 +447,7 @@ fun TarjetaGrafica(titulo: String, imagen: Int) {
                 fontSize = 18.sp,
                 fontFamily = PlusJakartaSans,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = DarkTitleText
             )
             Spacer(modifier = Modifier.height(8.dp))
             Image(
@@ -504,7 +506,7 @@ fun TarjetaPreferencias(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
     ) {
         Row(
             modifier = Modifier
@@ -517,7 +519,8 @@ fun TarjetaPreferencias(
                 text = "Modo oscuro",
                 fontSize = 16.sp,
                 fontFamily = PlusJakartaSans,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = DarkTitleText
             )
             SwitchEstiloStoryboard(
                 checked = modoOscuro,
@@ -534,6 +537,7 @@ fun TituloSeccion(texto: String) {
         fontSize = 20.sp,
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
+        color = DarkTitleText,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
     )
 }

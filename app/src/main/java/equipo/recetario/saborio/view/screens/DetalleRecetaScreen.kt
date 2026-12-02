@@ -15,8 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -29,8 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,12 +52,14 @@ import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Ingrediente
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
+import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.view.components.BarraSuperiorDetalle
 import equipo.recetario.saborio.view.components.EtiquetaEstrellas
 import equipo.recetario.saborio.view.components.EtiquetaTag
 import equipo.recetario.saborio.viewModel.RecetasViewModel
+import java.util.Locale
 
 @Composable
 fun detalleRecetaScreen(
@@ -184,7 +193,7 @@ fun seccionCalificacion(
         ) {
 
             Text(
-                text = receta.calificacion.toString(),
+                text = String.format(Locale.getDefault(), "%.1f", receta.calificacion),
                 fontWeight = FontWeight.Bold,
                 fontSize = 28.sp,
                 color = MaterialTheme.colorScheme.onSurface
@@ -194,8 +203,9 @@ fun seccionCalificacion(
                 modifier = Modifier.width(6.dp)
             )
 
-            Text(
-                text = "★★★★☆", color = Orange, fontSize = 20.sp
+            RatingStars(
+                calificacion = receta.calificacion,
+                starSize = 20.dp
             )
         }
 
@@ -447,10 +457,11 @@ fun tituloReceta(
 
     Text(
         text = receta.nombre,
-        fontSize = 32.sp,
+        fontSize = 28.sp,
         fontWeight = FontWeight.Bold,
         lineHeight = 35.sp,
-        color = MaterialTheme.colorScheme.onBackground
+        color = MaterialTheme.colorScheme.onBackground,
+        fontFamily = Epilogue
     )
 
     Spacer(
@@ -458,7 +469,11 @@ fun tituloReceta(
     )
 
     Text(
-        text = receta.descripcionBreve, color = MaterialTheme.colorScheme.onSurfaceVariant
+        text = receta.descripcionBreve,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 14.sp,
+        fontFamily = PlusJakartaSans,
+        fontWeight = FontWeight.Normal
     )
 }
 
@@ -505,9 +520,9 @@ fun encabezadoAutor(
 
             Text(
                 text = receta.nombreAutor ?: "Autor",
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 fontFamily = PlusJakartaSans,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -558,15 +573,15 @@ fun botonAccionReceta(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(R.drawable.guardar_icon),
-            contentDescription = if (esPropia) null else {
-                if (guardada) "Quitar de guardadas" else "Guardar receta"
-            },
-            modifier = Modifier.size(16.dp),
-            colorFilter = ColorFilter.tint(colorTexto)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
+        if (!esPropia) {
+            Image(
+                painter = painterResource(R.drawable.guardar_icon),
+                contentDescription = if (guardada) "Quitar de guardadas" else "Guardar receta",
+                modifier = Modifier.size(20.dp),
+                colorFilter = ColorFilter.tint(colorTexto)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
 
         Text(
             text = texto,
@@ -594,15 +609,21 @@ fun heroReceta(
                 .height(280.dp)
         )
 
-        Row(
+        FlowRow(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 88.dp, bottom = 12.dp)
+                .graphicsLayer { scaleY = -1f },
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-
-            receta.etiquetas.take(3).forEach {
-                EtiquetaTag(it, grande = true)
+            receta.etiquetas.forEach {
+                EtiquetaTag(
+                    texto = it,
+                    grande = true,
+                    modifier = Modifier.graphicsLayer { scaleY = -1f }
+                )
             }
         }
 
@@ -634,7 +655,7 @@ fun seccionCalificacionPropia(
         ) {
 
             Text(
-                text = receta.calificacion.toString(),
+                text = String.format(Locale.getDefault(), "%.1f", receta.calificacion),
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -644,10 +665,10 @@ fun seccionCalificacionPropia(
                 modifier = Modifier.width(8.dp)
             )
 
-            Text(
-                text = "★★★★☆", color = Orange, fontSize = 24.sp
-            )
+            RatingStars(calificacion = receta.calificacion, starSize = 20.dp)
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         Box(
             modifier = Modifier
@@ -663,6 +684,42 @@ fun seccionCalificacionPropia(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+        }
+    }
+}
+
+@Composable
+private fun RatingStars(
+    calificacion: Double,
+    starSize: androidx.compose.ui.unit.Dp
+) {
+    val rating = calificacion.takeIf { it.isFinite() }?.coerceIn(0.0, 5.0) ?: 0.0
+    val ratingEnMediasEstrellas = kotlin.math.round(rating * 2.0) / 2.0
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        repeat(5) { index ->
+            val relleno = (ratingEnMediasEstrellas - index).coerceIn(0.0, 1.0).toFloat()
+            Box(Modifier.size(starSize)) {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                )
+                if (relleno > 0f) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .drawWithContent {
+                                clipRect(right = size.width * relleno) {
+                                    this@drawWithContent.drawContent()
+                                }
+                            },
+                        tint = Orange
+                    )
+                }
+            }
         }
     }
 }

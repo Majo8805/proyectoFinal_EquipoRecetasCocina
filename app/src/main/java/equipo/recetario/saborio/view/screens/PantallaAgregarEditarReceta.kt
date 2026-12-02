@@ -1,10 +1,15 @@
 package equipo.recetario.saborio.view.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +53,24 @@ fun PantallaAgregarEditarReceta(
     val recetaSecreta = viewModel.recetaSecreta
     val enlaceFuenteUrl = viewModel.enlaceFuenteUrl
     val fotoDrawableRes = viewModel.fotoDrawableRes
+    val fotoUri = viewModel.fotoUri
+    val context = LocalContext.current
+    val selectorFoto = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                viewModel.actualizarFotoSeleccionada(uri.toString())
+            } catch (_: SecurityException) {
+                viewModel.mostrarErrorFoto("No se pudo acceder a la foto seleccionada")
+            }
+        }
+    }
+    val seleccionarFoto = { selectorFoto.launch(arrayOf("image/*")) }
 
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
@@ -139,8 +162,11 @@ fun PantallaAgregarEditarReceta(
                         ) {
                             FotoPlatillo(
                                 fotoDrawableRes = fotoDrawableRes,
-                                onSubirFotoClick = { }
+                                fotoUri = fotoUri,
+                                onFotoLoadError = { viewModel.actualizarFotoSeleccionada(null) },
+                                onSubirFotoClick = seleccionarFoto
                             )
+                            viewModel.errorFoto?.let { MensajeErrorCampo(it) }
 
                             EtiquetasReceta(
                                 etiquetasSeleccionadas = etiquetasSeleccionadasState,
@@ -195,8 +221,11 @@ fun PantallaAgregarEditarReceta(
                     // 5. FOTO DEL PLATILLO
                     FotoPlatillo(
                         fotoDrawableRes = fotoDrawableRes,
-                        onSubirFotoClick = { /* Galería / Cámara */ }
+                        fotoUri = fotoUri,
+                        onFotoLoadError = { viewModel.actualizarFotoSeleccionada(null) },
+                        onSubirFotoClick = seleccionarFoto
                     )
+                    viewModel.errorFoto?.let { MensajeErrorCampo(it) }
 
                     // 6. ETIQUETAS DE LA RECETA
                     EtiquetasReceta(

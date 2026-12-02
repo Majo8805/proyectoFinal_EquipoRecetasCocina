@@ -115,7 +115,7 @@ fun PasosPreparacion(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .background(LightBrownGrey, shape = CircleShape),
+                                        .background(Peach, shape = CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
