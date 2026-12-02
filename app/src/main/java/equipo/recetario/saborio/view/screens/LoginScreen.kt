@@ -121,12 +121,13 @@ fun loginScreen(
                     }
 
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        val usuarioAutenticado = usuarioViewModel.usuarioActivo
-                        if (usuarioAutenticado != null) {
-                            authStatus = "Autenticación biométrica exitosa"
-                            onLoginClick(usuarioAutenticado)
-                        } else {
-                            authStatus = "Inicia sesión con correo y contraseña primero"
+                        usuarioViewModel.loginConBiometria { exito, error ->
+                            if (exito) {
+                                authStatus = "Autenticación biométrica exitosa"
+                                usuarioViewModel.usuarioActivo?.let(onLoginClick)
+                            } else {
+                                authStatus = error ?: "Inicia sesión con correo y contraseña primero"
+                            }
                         }
                     }
 
@@ -406,11 +407,12 @@ private fun tarjetaLogin(
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
-                    val usuario = viewModel.autenticar(correo, password)
-                    if (usuario == null) {
-                        credencialesIncorrectas = true
-                    } else {
-                        onLoginClick(usuario)
+                    viewModel.login(correo.trim(), password) { exito, _ ->
+                        if (exito) {
+                            viewModel.usuarioActivo?.let(onLoginClick)
+                        } else {
+                            credencialesIncorrectas = true
+                        }
                     }
                 },
                 enabled = puedeIniciarSesion,

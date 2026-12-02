@@ -27,14 +27,32 @@ import equipo.recetario.saborio.view.screens.RecetasSecretasScreen
 import equipo.recetario.saborio.view.screens.detalleRecetaScreen
 import equipo.recetario.saborio.view.screens.loginScreen
 import equipo.recetario.saborio.viewModel.RecetasViewModel
+import androidx.compose.foundation.background
+import equipo.recetario.saborio.viewModel.UsuarioViewModel
 
 @Composable
 fun AppNavHost(
     usuario: Usuario, modoOscuro: Boolean = false, onModoOscuroChange: (Boolean) -> Unit = {}
 ) {
+    val usuarioViewModel: UsuarioViewModel = viewModel()
+
+    if (!usuarioViewModel.sesionCargada) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        )
+        return
+    }
+
     val navController = rememberNavController()
     var usuarioActual by remember { mutableStateOf(usuario) }
-    NavHost(navController = navController, startDestination = VerLogin) {
+
+    val destinoInicial = remember<Any> {
+        if (usuarioViewModel.usuarioActivo != null) VerMisRecetas else VerLogin
+    }
+
+    NavHost(navController = navController, startDestination = destinoInicial) {
         composable<VerLogin> {
             loginScreen(
                 onLoginClick = { usuarioAutenticado ->
@@ -134,6 +152,7 @@ fun AppNavHost(
                 onEditarClick = { navController.navigate(VerEditarPerfil) },
                 onDesbloquearClick = { navController.navigate(VerRecetasSecretas) },
                 onCerrarSesionClick = {
+                    usuarioViewModel.logout()
                     navController.navigate(VerLogin) {
                         popUpTo(0) { inclusive = true }
                     }

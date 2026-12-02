@@ -16,4 +16,7 @@ interface UsuarioDao {
 
     @Update
     suspend fun actualizarUsuario(usuario: UsuarioEntity)
+
+    @Query("SELECT * FROM Usuarios WHERE idUsuario = :id LIMIT 1")
+    suspend fun obtenerPorId(id: Int): UsuarioEntity?
 }

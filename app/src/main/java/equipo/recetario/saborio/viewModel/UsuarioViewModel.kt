@@ -27,12 +27,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class UsuarioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as SaborioApplication
     private val usuarioDao = app.database.usuarioDao()
     private val guardadosDao = app.database.guardadosDao()
+    private val sesionPreferences = app.sesionPreferences
 
     var usuarioActivo by mutableStateOf<Usuario?>(null)
         private set
@@ -41,6 +43,35 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
     val idsGuardados: StateFlow<List<Int>> = _idsGuardados.asStateFlow()
 
     private var jobObservarGuardados: Job? = null
+
+    var sesionCargada by mutableStateOf(false)
+        private set
+
+    init {
+        restaurarSesion()
+    }
+
+    private fun restaurarSesion() {
+        viewModelScope.launch {
+            try {
+                val idGuardado = sesionPreferences.idUsuarioActivo.first()
+                if (idGuardado != null) {
+                    val entity = usuarioDao.obtenerPorId(idGuardado)
+                    if (entity != null) {
+                        usuarioActivo = entity.toDomain(getApplication())
+                        observarRecetasGuardadas(entity.id)
+                    } else {
+                        // El usuario ya no existe en Room: limpiamos la sesión
+                        sesionPreferences.cerrarSesion()
+                    }
+                }
+            } catch (_: Exception) {
+                // Si algo falla, simplemente se muestra el login
+            } finally {
+                sesionCargada = true
+            }
+        }
+    }
 
     var nombre by mutableStateOf("")
         private set
@@ -132,6 +163,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                     val domainUser = entity.toDomain(getApplication())
                     usuarioActivo = domainUser
                     observarRecetasGuardadas(entity.id)
+                    sesionPreferences.guardarSesion(entity.id)
                     onResultado(true, null)
                 } else {
                     onResultado(false, "Correo o contraseña incorrectos.")
@@ -167,6 +199,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                     val usuarioGuardado = nuevoUsuarioDomain.copy(id = idGenerado.toString())
                     usuarioActivo = usuarioGuardado
                     observarRecetasGuardadas(idGenerado.toInt())
+                    sesionPreferences.guardarSesion(idGenerado.toInt())
                     onResultado(true, null)
                 } else {
                     onResultado(false, "Error al registrar el usuario.")
@@ -175,6 +208,26 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                 onResultado(false, "El correo electrónico ya está registrado.")
             } catch (e: Exception) {
                 onResultado(false, e.message ?: "Error inesperado al registrar.")
+            }
+        }
+    }
+
+    fun loginConBiometria(onResultado: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val id = sesionPreferences.idUsuarioBiometrico().first()
+                val entity = id?.let { usuarioDao.obtenerPorId(it) }
+
+                if (entity != null) {
+                    usuarioActivo = entity.toDomain(getApplication())
+                    observarRecetasGuardadas(entity.id)
+                    sesionPreferences.guardarSesion(entity.id)
+                    onResultado(true, null)
+                } else {
+                    onResultado(false, "Inicia sesión con correo y contraseña primero.")
+                }
+            } catch (e: Exception) {
+                onResultado(false, e.message ?: "Error al iniciar sesión con huella.")
             }
         }
     }
@@ -197,6 +250,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         jobObservarGuardados = null
         _idsGuardados.value = emptyList()
         usuarioActivo = null
+        viewModelScope.launch { sesionPreferences.cerrarSesion() }
     }
 
     fun alternarGuardado(idReceta: Int) {
