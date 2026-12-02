@@ -1,9 +1,8 @@
 package equipo.recetario.saborio.view.screens
 
-import android.app.DatePickerDialog
-import android.icu.util.Calendar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,22 +19,28 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
@@ -43,6 +48,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.view.components.CampoRegistro
 import equipo.recetario.saborio.view.components.SelectorGenero
@@ -165,35 +174,12 @@ fun campoCorreo(
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun campoFechaNacimiento(
     viewModel: UsuarioViewModel
 ) {
-
-    val context = LocalContext.current
-
-    val calendar = remember {
-        Calendar.getInstance()
-    }
-
-    val datePickerDialog = remember(context) {
-        DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-
-                val fechaSeleccionada =
-                    "%02d/%02d/%04d".format(
-                        dayOfMonth,
-                        month + 1,
-                        year
-                    )
-
-                viewModel.actualizarFecha(fechaSeleccionada)
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
-    }
+    var mostrarCalendario by remember { mutableStateOf(false) }
+    val estadoCalendario = rememberDatePickerState()
 
     Text(
         text = "Fecha de nacimiento",
@@ -204,29 +190,66 @@ fun campoFechaNacimiento(
         modifier = Modifier.height(8.dp)
     )
 
-    OutlinedTextField(
-        value = viewModel.fechaNacimiento,
-        onValueChange = {},
-        readOnly = true,
-        placeholder = {
-            Text("DD / MM / AAAA")
-        },
-        leadingIcon = { Text("▦", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                datePickerDialog.show()
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = viewModel.fechaNacimiento,
+            onValueChange = {},
+            readOnly = true,
+            placeholder = {
+                Text("DD / MM / AAAA")
             },
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-            focusedBorderColor = Color.Transparent,
-            unfocusedBorderColor = Color.Transparent
-        ),
-        shape = RoundedCornerShape(24.dp)
-    )
+            leadingIcon = { Text("▦", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedBorderColor = Color.Transparent,
+                unfocusedBorderColor = Color.Transparent
+            ),
+            shape = RoundedCornerShape(24.dp)
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable { mostrarCalendario = true }
+                .semantics {
+                    role = Role.Button
+                    contentDescription = "Seleccionar fecha de nacimiento"
+                }
+        )
+    }
+
+    if (mostrarCalendario) {
+        DatePickerDialog(
+            onDismissRequest = { mostrarCalendario = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        estadoCalendario.selectedDateMillis?.let { millis ->
+                            val fechaSeleccionada = Instant.ofEpochMilli(millis)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.getDefault()))
+                            viewModel.actualizarFecha(fechaSeleccionada)
+                        }
+                        mostrarCalendario = false
+                    },
+                    enabled = estadoCalendario.selectedDateMillis != null
+                ) {
+                    Text("Aceptar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarCalendario = false }) {
+                    Text("Cancelar")
+                }
+            }
+        ) {
+            DatePicker(state = estadoCalendario)
+        }
+    }
 
     Spacer(
         modifier = Modifier.height(20.dp)
