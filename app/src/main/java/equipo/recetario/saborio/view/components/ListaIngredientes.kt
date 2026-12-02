@@ -1,10 +1,14 @@
 package equipo.recetario.saborio.view.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,8 +45,8 @@ fun ListaIngredientes(
         colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
             Row(
@@ -68,7 +72,7 @@ fun ListaIngredientes(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = DarkText,
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontFamily = PlusJakartaSans
                         )
                     )
@@ -101,7 +105,7 @@ fun ListaIngredientes(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("⋮⋮", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = PlusJakartaSans)
+                            Text("⋮⋮", color = Peach, fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = PlusJakartaSans)
                             Column {
                                 Text(
                                     text = item.nombre,
@@ -143,51 +147,25 @@ fun ListaIngredientes(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    OutlinedTextField(
+                    CampoIngrediente(
                         value = ingredienteInput,
                         onValueChange = { ingredienteInput = it },
-                        placeholder = { Text("Ingrediente (ej. Salsa de tomate)", color = Color.Gray, fontSize = 13.sp, fontFamily = PlusJakartaSans) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkText, fontFamily = PlusJakartaSans),
-                        shape = RoundedCornerShape(50),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedTextColor = DarkText,
-                            unfocusedTextColor = DarkText
-                        ),
-                        singleLine = true
+                        placeholder = "Ingrediente (ej. Salsa de tomate)",
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutlinedTextField(
+                        CampoIngrediente(
                             value = cantidadInput,
                             onValueChange = { cantidadInput = it },
-                            placeholder = { Text("Cantidad (ej. 2)", color = Color.Gray, fontSize = 13.sp, fontFamily = PlusJakartaSans) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp),
-                            textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DarkText, fontFamily = PlusJakartaSans),
-                            shape = RoundedCornerShape(50),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedTextColor = DarkText,
-                                unfocusedTextColor = DarkText
-                            ),
-                            singleLine = true
+                            placeholder = "Cantidad (ej. 2)",
+                            modifier = Modifier.weight(1f)
                         )
 
 
@@ -196,28 +174,33 @@ fun ListaIngredientes(
                             onExpandedChange = { expandedComboBox = !expandedComboBox },
                             modifier = Modifier.weight(1.3f)
                         ) {
-                            OutlinedTextField(
-                                value = unidadSeleccionada,
-                                onValueChange = {},
-                                readOnly = true,
-                                placeholder = { Text("Unidad de medida", color = Color.Gray, fontSize = 12.sp, fontFamily = PlusJakartaSans) },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedComboBox) },
+                            Surface(
                                 modifier = Modifier
                                     .menuAnchor()
                                     .fillMaxWidth()
-                                    .height(40.dp),
-                                textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = DarkText, fontFamily = PlusJakartaSans),
+                                    .height(38.dp),
                                 shape = RoundedCornerShape(50),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = Color.White,
-                                    unfocusedContainerColor = Color.White,
-                                    focusedBorderColor = Color.Transparent,
-                                    unfocusedBorderColor = Color.Transparent,
-                                    focusedTextColor = DarkText,
-                                    unfocusedTextColor = DarkText
-                                ),
-                                singleLine = true
-                            )
+                                color = Color.White
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(start = 14.dp, end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = unidadSeleccionada.ifBlank { "Unidad de medida" },
+                                        color = if (unidadSeleccionada.isBlank()) Color.Gray else DarkText,
+                                        fontSize = 13.sp,
+                                        fontFamily = PlusJakartaSans,
+                                        maxLines = 1
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Filled.ArrowDropDown,
+                                        contentDescription = "Seleccionar unidad",
+                                        tint = Brown
+                                    )
+                                }
+                            }
 
                             ExposedDropdownMenu(
                                 expanded = expandedComboBox,
@@ -254,7 +237,7 @@ fun ListaIngredientes(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(38.dp),
+                            .height(36.dp),
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(containerColor = Orange),
                         contentPadding = PaddingValues(vertical = 2.dp)
@@ -274,12 +257,56 @@ fun ListaIngredientes(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = PlusJakartaSans,
-                                fontSize = 13.sp
+                                fontSize = 14.sp
                             )
                         }
                     }
+
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CampoIngrediente(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.height(38.dp),
+        shape = RoundedCornerShape(50),
+        color = Color.White
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                textStyle = LocalTextStyle.current.copy(
+                    fontSize = 14.sp,
+                    color = DarkText,
+                    fontFamily = PlusJakartaSans
+                ),
+                decorationBox = { innerTextField ->
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            color = LightBrown,
+                            fontSize = 14.sp,
+                            fontFamily = PlusJakartaSans,
+                            maxLines = 1
+                        )
+                    }
+                    innerTextField()
+                }
+            )
         }
     }
 }

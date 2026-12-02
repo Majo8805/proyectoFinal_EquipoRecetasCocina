@@ -46,6 +46,9 @@ class AgregarEditarRecetaViewModel : ViewModel() {
     var fotoDrawableRes by mutableStateOf<Int?>(null)
         private set
 
+    var fotoUri by mutableStateOf<String?>(null)
+        private set
+
     // --- MENSAJES DE ERROR DE VALIDACIÓN ---
     var errorNombre by mutableStateOf<String?>(null)
         private set
@@ -65,6 +68,9 @@ class AgregarEditarRecetaViewModel : ViewModel() {
     var errorEnlaceFuente by mutableStateOf<String?>(null)
         private set
 
+    var errorFoto by mutableStateOf<String?>(null)
+        private set
+
     var errorGeneral by mutableStateOf<String?>(null)
         private set
 
@@ -72,6 +78,8 @@ class AgregarEditarRecetaViewModel : ViewModel() {
     fun cargarRecetaParaEditar(id: String?, modoEdicion: Boolean = true) {
         recetaIdEdicion = id
         esEdicion = modoEdicion
+        fotoUri = null
+        fotoDrawableRes = null
 
         if (id != null) {
             val receta = listaRecetas.find { it.id == id }
@@ -141,6 +149,20 @@ class AgregarEditarRecetaViewModel : ViewModel() {
         validarEnlaceFuente(url)
     }
 
+    fun actualizarFotoSeleccionada(uri: String?) {
+        fotoUri = uri
+        fotoDrawableRes = null
+        errorFoto = if (uri.isNullOrBlank()) {
+            "Debes seleccionar una foto del platillo"
+        } else {
+            null
+        }
+    }
+
+    fun mostrarErrorFoto(mensaje: String) {
+        errorFoto = mensaje
+    }
+
     // --- GESTIÓN DE INGREDIENTES ---
 
     fun agregarIngrediente(ingrediente: IngredienteItem): Boolean {
@@ -149,7 +171,13 @@ class AgregarEditarRecetaViewModel : ViewModel() {
             errorIngredientes = errorIng
             return false
         }
-        listaIngredientes.add(ingrediente)
+        listaIngredientes.add(
+            ingrediente.copy(
+                nombre = ingrediente.nombre.trim(),
+                cantidad = ingrediente.cantidad.trim(),
+                unidad = ingrediente.unidad.trim()
+            )
+        )
         errorIngredientes = null
         return true
     }
@@ -196,9 +224,11 @@ class AgregarEditarRecetaViewModel : ViewModel() {
             errorEtiquetas = "La etiqueta no puede estar vacía"
             return false
         }
-        if (!etiquetasSeleccionadas.contains(etiquetaLimpia)) {
-            etiquetasSeleccionadas.add(etiquetaLimpia)
+        if (etiquetasSeleccionadas.any { it.equals(etiquetaLimpia, ignoreCase = true) }) {
+            errorEtiquetas = "Esa etiqueta ya está agregada"
+            return false
         }
+        etiquetasSeleccionadas.add(etiquetaLimpia)
         errorEtiquetas = null
         return true
     }
@@ -247,7 +277,11 @@ class AgregarEditarRecetaViewModel : ViewModel() {
 
     fun validarIngrediente(nombre: String, cantidad: String, unidad: String): String? {
         if (nombre.isBlank()) return "El nombre del ingrediente no puede estar vacío"
-        if (cantidad.isBlank()) return "La cantidad no puede estar vacía"
+        val cantidadNumerica = cantidad.trim().toDoubleOrNull()
+        if (cantidadNumerica == null || !cantidadNumerica.isFinite()) {
+            return "La cantidad debe ser un número válido"
+        }
+        if (cantidadNumerica <= 0.0) return "La cantidad debe ser mayor que cero"
         return null
     }
 
@@ -291,6 +325,16 @@ class AgregarEditarRecetaViewModel : ViewModel() {
         }
     }
 
+    fun validarFoto(): Boolean {
+        return if (fotoUri.isNullOrBlank() && fotoDrawableRes == null) {
+            errorFoto = "Debes seleccionar una foto del platillo"
+            false
+        } else {
+            errorFoto = null
+            true
+        }
+    }
+
     fun validarFormularioCompleto(): Boolean {
         val vNombre = validarNombre()
         val vDescripcion = validarDescripcion()
@@ -298,8 +342,10 @@ class AgregarEditarRecetaViewModel : ViewModel() {
         val vPasos = validarListaPasos()
         val vEtiquetas = validarEtiquetas()
         val vEnlace = validarEnlaceFuente()
+        val vFoto = validarFoto()
 
-        val esValido = vNombre && vDescripcion && vIngredientes && vPasos && vEtiquetas && vEnlace
+        val esValido = vNombre && vDescripcion && vIngredientes && vPasos &&
+            vEtiquetas && vEnlace && vFoto
         errorGeneral = if (!esValido) "Revisa los campos para continuar" else null
         return esValido
     }

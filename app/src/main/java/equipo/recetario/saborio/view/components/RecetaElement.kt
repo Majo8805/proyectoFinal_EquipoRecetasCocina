@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,12 +37,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.RecetaPrueba
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.ui.theme.Brown
 import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.Orange
+import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.utilities.getColorByEtiqueta
 
@@ -83,6 +88,7 @@ fun RecetaElement(
                 }
                 EtiquetaEstrellas(
                     calificacion = receta.calificacion,
+                    esTarjeta = true,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(8.dp)
@@ -102,7 +108,7 @@ fun RecetaElement(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                receta.etiquetas.forEach { tag ->
+                receta.etiquetas.take(3).forEach { tag ->
                     EtiquetaTag(texto = tag)
                 }
             }
@@ -133,12 +139,17 @@ fun BtnGuardar(
 }
 
 @Composable
-fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
+fun EtiquetaEstrellas(
+    calificacion: Double,
+    modifier: Modifier,
+    esTarjeta: Boolean = false
+) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (esTarjeta) Color.Black.copy(alpha = 0.55f)
+            else MaterialTheme.colorScheme.surfaceVariant
         ),
     ) {
         Row(
@@ -146,17 +157,26 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
             modifier = Modifier
                 .padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
-            Image(painter = painterResource(R.drawable.star_icon),
-                contentDescription = "stars_icon",
-                modifier = Modifier
-                    .size(16.dp),
-                colorFilter = ColorFilter.tint(Orange)
-            )
+            if (esTarjeta) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_star),
+                    contentDescription = "Calificación",
+                    modifier = Modifier.size(16.dp),
+                    tint = Peach
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = "Calificación",
+                    modifier = Modifier.size(16.dp),
+                    tint = Orange
+                )
+            }
             Spacer(modifier = Modifier.width(4.dp))
 
             Text(
-                text = calificacion.toString(),
-                color = MaterialTheme.colorScheme.onSurface,
+                text = String.format(Locale.getDefault(), "%.1f", calificacion),
+                color = if (esTarjeta) Color.White else MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
@@ -165,22 +185,27 @@ fun EtiquetaEstrellas(calificacion: Double, modifier: Modifier) {
 }
 
 @Composable
-fun EtiquetaTag(texto: String, grande: Boolean = false) {
+fun EtiquetaTag(
+    texto: String,
+    grande: Boolean = false,
+    modifier: Modifier = Modifier
+) {
     val colores = getColorByEtiqueta(texto)
     val colorTextoGrande = if (colores.second == Color.White) colores.first else colores.second
     Surface(
+        modifier = modifier,
         color = if (grande) MaterialTheme.colorScheme.surfaceVariant else colores.first,
         shape = RoundedCornerShape(50)
     ) {
         Text(
             text = texto,
             color = if (grande) colorTextoGrande else colores.second,
-            fontSize = if (grande) 14.sp else 12.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = PlusJakartaSans,
             modifier = Modifier.padding(
-                horizontal = if (grande) 16.dp else 10.dp,
-                vertical = if (grande) 8.dp else 3.dp
+                horizontal = if (grande) 12.dp else 10.dp,
+                vertical = if (grande) 5.dp else 3.dp
             )
         )
     }

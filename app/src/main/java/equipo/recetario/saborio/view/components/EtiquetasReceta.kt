@@ -24,7 +24,7 @@ import equipo.recetario.saborio.ui.theme.*
 fun EtiquetasReceta(
     etiquetasSeleccionadas: List<String>,
     onToggleEtiqueta: (String) -> Unit,
-    onAddCustomEtiqueta: (String) -> Unit
+    onAddCustomEtiqueta: (String) -> Boolean
 ) {
     var nuevaEtiquetaText by remember { mutableStateOf("") }
     val etiquetasPredeterminadas = listOf(
@@ -142,8 +142,9 @@ fun EtiquetasReceta(
                 Button(
                     onClick = {
                         if (nuevaEtiquetaText.isNotBlank()) {
-                            onAddCustomEtiqueta(nuevaEtiquetaText)
-                            nuevaEtiquetaText = ""
+                            if (onAddCustomEtiqueta(nuevaEtiquetaText)) {
+                                nuevaEtiquetaText = ""
+                            }
                         }
                     },
                     modifier = Modifier.height(42.dp),
