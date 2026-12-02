@@ -7,8 +7,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.agregarUsuario
+import equipo.recetario.saborio.model.data.autenticarUsuario
+import equipo.recetario.saborio.model.data.correoTieneFormatoValido
 import equipo.recetario.saborio.model.data.existeCorreo
 import equipo.recetario.saborio.model.domain.Usuario
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
 import java.util.UUID
 
 class UsuarioViewModel : ViewModel() {
@@ -56,24 +62,41 @@ class UsuarioViewModel : ViewModel() {
     }
 
     fun correoValido(valor: String = correo): Boolean {
-        return valor.contains("@")
-                && valor.endsWith(".com")
+        return correoTieneFormatoValido(valor)
     }
 
     fun correoDisponible(): Boolean {
-        return !existeCorreo(correo)
+        return !existeCorreo(correo.trim())
     }
 
     fun passwordsCoinciden(): Boolean {
         return password == confirmarPassword
     }
 
+    fun fechaNacimientoValida(): Boolean {
+        val fecha = try {
+            LocalDate.parse(
+                fechaNacimiento,
+                DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(ResolverStyle.STRICT)
+            )
+        } catch (_: DateTimeParseException) {
+            return false
+        }
+
+        return fecha.isBefore(LocalDate.now())
+    }
+
+    fun autenticar(correo: String, password: String): Usuario? {
+        return autenticarUsuario(correo, password)
+    }
+
     fun formularioValido(): Boolean {
 
         return nombre.isNotBlank()
                 && correoValido()
-                && fechaNacimiento.isNotBlank()
-                && genero.isNotBlank()
+                && fechaNacimientoValida()
+                && genero in generosValidos
                 && password.length >= 8
                 && passwordsCoinciden()
                 && correoDisponible()
@@ -87,8 +110,8 @@ class UsuarioViewModel : ViewModel() {
 
         val nuevoUsuario = Usuario(
             id = UUID.randomUUID().toString(),
-            nombre = nombre,
-            correo = correo,
+            nombre = nombre.trim(),
+            correo = correo.trim(),
             fechaNacimiento = fechaNacimiento,
             genero = genero,
             password = password,
@@ -98,5 +121,14 @@ class UsuarioViewModel : ViewModel() {
         agregarUsuario(nuevoUsuario)
 
         return nuevoUsuario
+    }
+
+    private companion object {
+        val generosValidos = setOf(
+            "Femenino",
+            "Masculino",
+            "Otros",
+            "Prefiero no decirlo"
+        )
     }
 }
