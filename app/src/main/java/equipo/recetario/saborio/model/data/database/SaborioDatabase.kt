@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import equipo.recetario.saborio.model.data.database.dao.CalificacionDao
+import equipo.recetario.saborio.model.data.database.dao.EtiquetaDao
+import equipo.recetario.saborio.model.data.database.dao.RecetaConsultaDao
 import equipo.recetario.saborio.model.data.database.entities.CalificacionEntity
 import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
 import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
 import equipo.recetario.saborio.model.data.database.entities.PasoEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
-import equipo.recetario.saborio.model.data.database.entities.RecetaEtiquetaEntity
+import equipo.recetario.saborio.model.data.database.entities.RecetaEtiquetaCrossRef
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 
@@ -20,7 +23,7 @@ import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
         IngredienteEntity::class,
         PasoEntity::class,
         EtiquetaEntity::class,
-        RecetaEtiquetaEntity::class,
+        RecetaEtiquetaCrossRef::class,
         CalificacionEntity::class,
         RecetaGuardadaEntity::class
     ],
@@ -29,7 +32,11 @@ import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 )
 abstract class SaborioDatabase : RoomDatabase() {
 
-    // Aqui van las DAOs
+    abstract fun recetaConsultaDao(): RecetaConsultaDao
+
+    abstract fun etiquetaDao(): EtiquetaDao
+
+    abstract fun calificacionDao(): CalificacionDao
 
     companion object {
         private const val DATABASE_NAME = "saborio.db"

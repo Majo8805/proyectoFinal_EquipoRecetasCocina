@@ -21,30 +21,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.WhiteText
-import equipo.recetario.saborio.utilities.EtiquetasPredeterminadas
+import equipo.recetario.saborio.utilities.getColorByEtiqueta
 
 @Composable
 fun FiltrosCategorias(
     categoriaSeleccionada: String,
+    etiquetas: List<EtiquetaEntity>,
     onCategoriaSelected: (String) -> Unit
 ) {
-    val categorias = listOf(
-        "Todas",
-        EtiquetasPredeterminadas.DESAYUNO,
-        EtiquetasPredeterminadas.COMIDA,
-        EtiquetasPredeterminadas.CENA,
-        EtiquetasPredeterminadas.POSTRE,
-        EtiquetasPredeterminadas.SNACK,
-        EtiquetasPredeterminadas.SALUDABLE,
-        EtiquetasPredeterminadas.VEGETARIANA,
-        EtiquetasPredeterminadas.BEBIDA,
-        EtiquetasPredeterminadas.ENSALADA,
-        EtiquetasPredeterminadas.PANADERIA,
-        "Otras"
-    )
+    val categorias = remember(etiquetas) {
+        listOf("Todas") + etiquetas.map { it.nombre }.distinct() + "Otras"
+    }
 
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -52,12 +43,17 @@ fun FiltrosCategorias(
     ) {
         items(categorias) { categoria ->
             val esActiva = categoria == categoriaSeleccionada
+            val coloresEtiqueta = if (categoria == "Todas" || categoria == "Otras") {
+                MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurface
+            } else {
+                getColorByEtiqueta(categoria)
+            }
 
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(24.dp))
                     .background(
-                        color = if (esActiva) Orange else MaterialTheme.colorScheme.surfaceVariant
+                        color = if (esActiva) Orange else coloresEtiqueta.first
                     )
                     .clickable {
                         onCategoriaSelected(categoria)
@@ -66,7 +62,7 @@ fun FiltrosCategorias(
             ) {
                 Text(
                     text = categoria,
-                    color = if (esActiva) WhiteText else MaterialTheme.colorScheme.onSurface,
+                    color = if (esActiva) WhiteText else coloresEtiqueta.second,
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
@@ -82,6 +78,9 @@ fun FiltrosCategoriasPreview() {
     var categoriaPrueba by remember { mutableStateOf("Todas") }
     FiltrosCategorias(
         categoriaSeleccionada = categoriaPrueba,
+        etiquetas = listOf("Comida", "Cena", "Vegetariana").mapIndexed { index, nombre ->
+            EtiquetaEntity(id = index + 1, nombre = nombre)
+        },
         onCategoriaSelected = { categoriaPrueba = it }
     )
 }

@@ -28,7 +28,7 @@ import androidx.room.PrimaryKey
         Index(value = ["idReceta", "idEtiqueta"], unique = true)
     ]
 )
-data class RecetaEtiquetaEntity(
+data class RecetaEtiquetaCrossRef(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "idRecetaEtiqueta")
     val id: Int = 0,

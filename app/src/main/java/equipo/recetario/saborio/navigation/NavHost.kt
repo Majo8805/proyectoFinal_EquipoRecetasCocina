@@ -1,13 +1,20 @@
 package equipo.recetario.saborio.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import equipo.recetario.saborio.model.data.getRecetasSecretas
-import equipo.recetario.saborio.model.data.listaRecetas
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.view.screens.EditarPerfilScreen
 import equipo.recetario.saborio.view.screens.PantallaAgregarEditarReceta
@@ -82,23 +89,34 @@ fun AppNavHost(
         composable<VerDetalleReceta> { backStackEntry ->
 
             val ruta = backStackEntry.toRoute<VerDetalleReceta>()
-
-            val receta = listaRecetas.first {
-                it.id == ruta.recetaId
-            }
-
             val recetasViewModel: RecetasViewModel = viewModel()
+            val receta by recetasViewModel
+                .observarRecetaCompleta(ruta.recetaId)
+                .collectAsState(initial = null)
 
-            detalleRecetaScreen(
-                usuario = usuario,
-                receta = receta,
-                esPropia = ruta.esPropia,
-                viewModel = recetasViewModel,
-                onEditarClick = { recetaId ->
-                    navController.navigate(VerAgregarEditarReceta(recetaId = recetaId, esEdicion = true))
-                },
-                onNavigateBack = { navController.popBackStack() }
-            )
+            val recetaCargada = receta
+            if (recetaCargada == null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No se encontró la receta",
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            } else {
+                detalleRecetaScreen(
+                    usuario = usuario,
+                    receta = recetaCargada,
+                    esPropia = ruta.esPropia,
+                    viewModel = recetasViewModel,
+                    onEditarClick = { recetaId ->
+                        navController.navigate(VerAgregarEditarReceta(recetaId = recetaId, esEdicion = true))
+                    },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
         }
         composable<VerPerfil> {
             PerfilScreen(

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,9 +61,15 @@ fun detalleRecetaScreen(
     onEditarClick: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {}
 ) {
+    val promedioCalificacion by viewModel
+        .observarPromedioCalificacion(receta.id)
+        .collectAsState(initial = null)
+    val recetaActual = promedioCalificacion?.let {
+        receta.copy(calificacion = it.toDouble())
+    } ?: receta
 
     var guardada by remember {
-        mutableStateOf(receta.esGuardada)
+        mutableStateOf(recetaActual.esGuardada)
     }
 
     LazyColumn(
@@ -80,7 +87,7 @@ fun detalleRecetaScreen(
         }
 
         item {
-            heroReceta(receta)
+            heroReceta(recetaActual)
         }
 
         item {
@@ -91,14 +98,14 @@ fun detalleRecetaScreen(
 
                 encabezadoAutor(
                     usuario = usuario,
-                    receta = receta,
+                    receta = recetaActual,
                     esPropia = esPropia,
                     guardada = guardada,
                     onAccionClick = {
                         if (esPropia) {
                             onEditarClick(receta.id)
                         } else {
-                            viewModel.cambiarEstadoGuardado(receta)
+                            viewModel.cambiarEstadoGuardado(recetaActual)
                             guardada = !guardada
                         }
                     }
@@ -109,7 +116,7 @@ fun detalleRecetaScreen(
                 )
 
                 tituloReceta(
-                    receta
+                    recetaActual
                 )
 
                 Spacer(
@@ -117,7 +124,7 @@ fun detalleRecetaScreen(
                 )
 
                 seccionIngredientes(
-                    receta
+                    recetaActual
                 )
 
                 Spacer(
@@ -125,7 +132,7 @@ fun detalleRecetaScreen(
                 )
 
                 seccionPreparacion(
-                    receta
+                    recetaActual
                 )
 
                 Spacer(
@@ -133,17 +140,17 @@ fun detalleRecetaScreen(
                 )
 
                 enlaceReceta(
-                    receta
+                    recetaActual
                 )
 
-                if (!receta.enlaceWeb.isNullOrBlank()) {
+                if (!recetaActual.enlaceWeb.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
                 if (esPropia) {
-                    seccionCalificacionPropia(receta)
+                    seccionCalificacionPropia(recetaActual)
                 } else {
-                    seccionCalificacion(receta)
+                    seccionCalificacion(recetaActual)
                 }
 
                 Spacer(

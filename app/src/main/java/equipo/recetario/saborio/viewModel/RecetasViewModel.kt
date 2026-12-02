@@ -1,49 +1,59 @@
 package equipo.recetario.saborio.viewModel
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
-import equipo.recetario.saborio.model.data.buscarPorNombre
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import equipo.recetario.saborio.model.data.database.SaborioDatabase
+import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
+import equipo.recetario.saborio.model.data.database.mappers.toDomain
+import equipo.recetario.saborio.model.data.database.relations.RecetaCompleta
 import equipo.recetario.saborio.model.data.filtrarPorEtiqueta
-import equipo.recetario.saborio.model.data.getMisRecetas
-import equipo.recetario.saborio.model.data.getRecetasExplorar
-import equipo.recetario.saborio.model.data.getRecetasGuardadas
 import equipo.recetario.saborio.model.data.guardadoGlobalDeRecetas
 import equipo.recetario.saborio.model.domain.Receta
 import java.text.Normalizer
-import java.text.Normalizer.normalize
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-/**
- * Mantiene el estado de las recetas que se muestran y gestiona su búsqueda,
- * ordenamiento, filtrado por categoría y guardado.
- */
-class RecetasViewModel: ViewModel() {
-    /** Recetas visibles después de aplicar los filtros y el ordenamiento actuales. */
+class RecetasViewModel(application: Application) : AndroidViewModel(application) {
+    private val appContext = application.applicationContext
+    private val database = SaborioDatabase.getInstance(application)
+    private val recetaConsultaDao = database.recetaConsultaDao()
+
+    val etiquetasDisponibles: StateFlow<List<EtiquetaEntity>> =
+        database.etiquetaDao()
+            .observarEtiquetas()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     var recetasAMostrar by mutableStateOf<List<Receta>>(emptyList())
         private set
 
-    /** Indica si hay recetas visibles. */
     val hayRecetas: Boolean
         get() = recetasAMostrar.isNotEmpty()
 
-    /** Texto escrito en el campo de búsqueda. */
     var textoBusqueda by mutableStateOf("")
         private set
 
+    private var todasLasRecetas: List<Receta> = emptyList()
     private var listaBasePorPestaña: List<Receta> = emptyList()
-
-    /** Nombre de la pestaña activa: Inicio, Guardadas o Explorar. */
-    var pestanaActual by mutableStateOf("Inicio")
-        private set
-
+    private var pestanaActual = "Inicio"
+    private var nombreUsuarioActual = ""
+    private var observadorRecetas: Job? = null
     private var ordenAscendente = false
+    private var ordenSeleccionado = false
 
-    /** Categoría seleccionada para filtrar las recetas. */
     var categoriaSeleccionada by mutableStateOf("Todas")
         private set
 
-    /** Título que corresponde a la pestaña activa. */
     val titulo: String
         get() = when (pestanaActual) {
             "Inicio" -> "Mis Recetas"
@@ -51,114 +61,97 @@ class RecetasViewModel: ViewModel() {
             else -> "Explorar"
         }
 
-    /** Indica si la pestaña actual debe mostrar la opción de guardar recetas. */
     val mostrarBotonGuardar: Boolean
         get() = pestanaActual == "Explorar" || pestanaActual == "Guardadas"
 
-    /**
-     * Carga las recetas de la pestaña indicada y limpia el texto de búsqueda.
-     *
-     * @param pestana Pestaña desde la que se obtienen las recetas.
-     * @param nombreUsuario Usuario cuyas recetas se consultan en Inicio o Explorar.
-     */
-    fun cargarRecetas(pestana: String, nombreUsuario: String) {
-        pestanaActual = pestana
-        textoBusqueda = ""
-        listaBasePorPestaña = when (pestana) {
-            "Inicio" -> getMisRecetas(miNombre = nombreUsuario)
-            "Explorar" -> getRecetasExplorar(miNombre = nombreUsuario)
-            "Guardadas" -> getRecetasGuardadas()
-            else -> emptyList()
-        }
-        recetasAMostrar = listaBasePorPestaña
+    fun observarRecetasCompletas(): Flow<List<RecetaCompleta>> =
+        recetaConsultaDao.observarRecetasCompletas()
+
+    fun observarRecetaCompleta(recetaId: String): Flow<Receta?> {
+        val id = recetaId.toIntOrNull() ?: return flowOf(null)
+        return recetaConsultaDao.observarRecetaCompleta(id)
+            .map { it?.toDomain(appContext) }
     }
 
-    private fun String.limpiarTexto(): String =
-        normalize(this, Normalizer.Form.NFD)
-            .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
-            .lowercase()
-            .trim()
+    fun observarPromedioCalificacion(recetaId: String): Flow<Float?> {
+        val id = recetaId.toLongOrNull() ?: return flowOf(null)
+        return database.calificacionDao().observarPromedio(id)
+    }
 
-    /**
-     * Actualiza la búsqueda y filtra las recetas por nombre, ignorando mayúsculas,
-     * espacios en los extremos y diferencias entre letras acentuadas y no acentuadas.
-     *
-     * @param nuevoTexto Texto introducido en la búsqueda.
-     */
-    fun actualizarBusqueda(nuevoTexto: String) {
-        textoBusqueda = nuevoTexto
-        recetasAMostrar = if (nuevoTexto.isBlank()) {
-            listaBasePorPestaña
-        } else {
-            val busquedaLimpia = nuevoTexto.limpiarTexto()
-            listaBasePorPestaña.filter { receta ->
-                val nombreLimpio = receta.nombre.limpiarTexto()
-                nombreLimpio.contains(busquedaLimpia)
+    fun cargarRecetas(pestana: String, nombreUsuario: String) {
+        pestanaActual = pestana
+        nombreUsuarioActual = nombreUsuario
+        textoBusqueda = ""
+        observadorRecetas?.cancel()
+        observadorRecetas = viewModelScope.launch {
+            observarRecetasCompletas().collect { recetas ->
+                todasLasRecetas = recetas.map { it.toDomain(appContext) }
+                actualizarListaVisible()
             }
         }
     }
 
-    /** Alterna el orden de las recetas visibles por calificación de manera ascendente y descendente. */
+    private fun String.limpiarTexto(): String =
+        Normalizer.normalize(this, Normalizer.Form.NFD)
+            .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
+            .lowercase()
+            .trim()
+
+    fun actualizarBusqueda(nuevoTexto: String) {
+        textoBusqueda = nuevoTexto
+        actualizarListaVisible()
+    }
+
     fun ordenarPorEstrellas() {
         ordenAscendente = !ordenAscendente
-
-        recetasAMostrar = if (ordenAscendente) {
-            recetasAMostrar.sortedBy { it.calificacion }
-        } else {
-            recetasAMostrar.sortedByDescending { it.calificacion }
-        }
+        ordenSeleccionado = true
+        actualizarListaVisible()
     }
 
-    /**
-     * Selecciona una categoría y actualiza la lista, conservando la búsqueda activa.
-     *
-     * @param categoria Etiqueta por la que se filtrarán las recetas.
-     * @param nombreUsuario Usuario necesario para volver a obtener la lista de la pestaña.
-     */
-    fun seleccionarCategoria(categoria: String, nombreUsuario: String) {
+    fun seleccionarCategoria(categoria: String) {
         categoriaSeleccionada = categoria
-
-        val listaBase = when (pestanaActual) {
-            "Inicio" -> getMisRecetas(miNombre = nombreUsuario)
-            "Explorar" -> getRecetasExplorar(miNombre = nombreUsuario)
-            "Guardadas" -> getRecetasGuardadas()
-            else -> emptyList()
-        }
-        val listaFiltradaPorCategoria = filtrarPorEtiqueta(listaBase, categoria)
-
-        listaBasePorPestaña = listaFiltradaPorCategoria
-        recetasAMostrar = if (textoBusqueda.isBlank()) {
-            listaFiltradaPorCategoria
-        } else {
-            buscarPorNombre(listaFiltradaPorCategoria, textoBusqueda)
-        }
+        actualizarListaVisible()
     }
 
-    /**
-     * Cambia el estado de guardado de una receta y actualiza las listas visibles.
-     *
-     * @param recetaSeleccionada Receta cuyo estado de guardado se va a alternar.
-     */
     fun cambiarEstadoGuardado(recetaSeleccionada: Receta) {
         guardadoGlobalDeRecetas(recetaSeleccionada.nombre)
-
-        listaBasePorPestaña = listaBasePorPestaña.map { receta ->
+        todasLasRecetas = todasLasRecetas.map { receta ->
             if (receta.nombre == recetaSeleccionada.nombre) {
                 receta.copy(esGuardada = !receta.esGuardada)
             } else {
                 receta
             }
         }
-
-        if (pestanaActual == "Guardadas") {
-            listaBasePorPestaña = listaBasePorPestaña.filter { it.esGuardada }
-        }
-
-        recetasAMostrar = if (textoBusqueda.isBlank()) {
-            listaBasePorPestaña
-        } else {
-            buscarPorNombre(listaActual = listaBasePorPestaña, query = textoBusqueda)
-        }
+        actualizarListaVisible()
     }
 
+    private fun actualizarListaVisible() {
+        listaBasePorPestaña = when (pestanaActual) {
+            "Inicio" -> todasLasRecetas.filter {
+                it.nombreAutor == nombreUsuarioActual && !it.esSecreta
+            }
+            "Explorar" -> todasLasRecetas.filter {
+                it.esPublica && it.nombreAutor != nombreUsuarioActual
+            }
+            "Guardadas" -> todasLasRecetas.filter { it.esGuardada }
+            else -> emptyList()
+        }
+
+        val filtradasPorEtiqueta = filtrarPorEtiqueta(
+            listaBasePorPestaña,
+            categoriaSeleccionada
+        )
+        val texto = textoBusqueda.limpiarTexto()
+        val filtradas = if (texto.isBlank()) {
+            filtradasPorEtiqueta
+        } else {
+            filtradasPorEtiqueta.filter { it.nombre.limpiarTexto().contains(texto) }
+        }
+
+        recetasAMostrar = when {
+            !ordenSeleccionado -> filtradas
+            ordenAscendente -> filtradas.sortedBy { it.calificacion }
+            else -> filtradas.sortedByDescending { it.calificacion }
+        }
+    }
 }
