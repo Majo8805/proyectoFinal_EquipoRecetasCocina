@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import equipo.recetario.saborio.model.data.database.dao.RecetaEscrituraDao
 import equipo.recetario.saborio.model.data.database.entities.CalificacionEntity
 import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
 import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
@@ -29,7 +30,7 @@ import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 )
 abstract class SaborioDatabase : RoomDatabase() {
 
-    // Aqui van las DAOs
+    abstract fun recetaEscrituraDao(): RecetaEscrituraDao
 
     companion object {
         private const val DATABASE_NAME = "saborio.db"

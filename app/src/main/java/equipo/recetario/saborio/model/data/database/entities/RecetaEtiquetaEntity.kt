@@ -6,6 +6,8 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+typealias RecetaEtiquetaCrossRef = RecetaEtiquetaEntity
+
 @Entity(
     tableName = "RecetasEtiquetas",
     foreignKeys = [
