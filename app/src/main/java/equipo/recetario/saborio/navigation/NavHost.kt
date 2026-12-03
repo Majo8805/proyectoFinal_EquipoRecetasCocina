@@ -24,7 +24,7 @@ import equipo.recetario.saborio.view.screens.PerfilScreen
 import equipo.recetario.saborio.view.screens.PrincipalScreen
 import equipo.recetario.saborio.view.screens.RecetasSecretasScreen
 import equipo.recetario.saborio.view.screens.detalleRecetaScreen
-import equipo.recetario.saborio.view.screens.loginScreen
+import equipo.recetario.saborio.view.screens.LoginScreen
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 import androidx.compose.foundation.background
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
@@ -53,7 +53,7 @@ fun AppNavHost(
 
     NavHost(navController = navController, startDestination = destinoInicial) {
         composable<VerLogin> {
-            loginScreen(
+            LoginScreen(
                 onLoginClick = { usuarioAutenticado ->
                     usuarioActual = usuarioAutenticado
                     navController.navigate(VerMisRecetas) {

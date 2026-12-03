@@ -70,7 +70,7 @@ import equipo.recetario.saborio.viewModel.UsuarioViewModel
 import java.util.concurrent.Executor
 
 @Composable
-fun loginScreen(
+fun LoginScreen(
     onLoginClick: (Usuario) -> Unit
 ) {
     var esRegistro by remember { mutableStateOf(false) }
@@ -487,6 +487,6 @@ private fun CampoLogin(
 
 @Composable
 @Preview
-fun LoginScreenPreview(){
-loginScreen { }
+fun LoginScreenPreview() {
+    LoginScreen { }
 }
