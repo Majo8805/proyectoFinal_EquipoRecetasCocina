@@ -19,14 +19,21 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.ResolverStyle
 import java.util.UUID
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class UsuarioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as SaborioApplication
@@ -47,6 +54,46 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
 
     private val _idsGuardados = MutableStateFlow<List<Int>>(emptyList())
     val idsGuardados: StateFlow<List<Int>> = _idsGuardados.asStateFlow()
+
+    val actividadMensual: StateFlow<List<Pair<String, Int>>> = sesionPreferences.idUsuarioActivo
+        .flatMapLatest { idUsuario ->
+            if (idUsuario == null) flowOf(emptyList<Pair<String, Int>>())
+            else guardadosDao.observarFechasGuardadas(idUsuario).map { fechas ->
+                calcularActividadUltimos6Meses(fechas)
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    private fun calcularActividadUltimos6Meses(fechas: List<Long>): List<Pair<String, Int>> {
+        val hoy = java.time.YearMonth.now()
+        val ultimos6Meses = (5 downTo 0).map { offset ->
+            hoy.minusMonths(offset.toLong())
+        }
+
+        val conteoPorMes = fechas.mapNotNull { epochMs ->
+            try {
+                java.time.YearMonth.from(
+                    java.time.Instant.ofEpochMilli(epochMs)
+                        .atZone(java.time.ZoneId.systemDefault())
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }.groupingBy { it }.eachCount()
+
+        return ultimos6Meses.map { yearMonth ->
+            val nombreMes = yearMonth.month.getDisplayName(
+                java.time.format.TextStyle.SHORT,
+                java.util.Locale.forLanguageTag("es-ES")
+            ).replaceFirstChar { it.uppercase() }.take(3)
+
+            val cantidad = conteoPorMes[yearMonth] ?: 0
+            nombreMes to cantidad
+        }
+    }
 
     private var jobObservarGuardados: Job? = null
 

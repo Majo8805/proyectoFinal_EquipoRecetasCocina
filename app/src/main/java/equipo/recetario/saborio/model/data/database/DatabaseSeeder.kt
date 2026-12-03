@@ -70,7 +70,8 @@ object DatabaseSeeder {
                     "fotografiaReceta" to context.resources.getResourceEntryName(receta.fotografia),
                     "enlaceWebReceta" to receta.enlaceWeb,
                     "esPublicaReceta" to receta.esPublica,
-                    "esSecretaReceta" to receta.esSecreta
+                    "esSecretaReceta" to receta.esSecreta,
+                    "fechaCreacion" to System.currentTimeMillis()
                 )
             )
 
@@ -116,7 +117,11 @@ object DatabaseSeeder {
             if (receta.esGuardada) {
                 db.insertar(
                     "RecetasGuardadas",
-                    contentValuesOf("idUsuario" to idUsuarioMuestra, "idReceta" to idReceta)
+                    contentValuesOf(
+                        "idUsuario" to idUsuarioMuestra,
+                        "idReceta" to idReceta,
+                        "fechaGuardado" to System.currentTimeMillis()
+                    )
                 )
             }
 

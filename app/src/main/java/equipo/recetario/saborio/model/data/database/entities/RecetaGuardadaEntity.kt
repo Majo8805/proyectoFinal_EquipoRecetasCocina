@@ -37,5 +37,8 @@ data class RecetaGuardadaEntity(
     val idUsuario: Int,
 
     @ColumnInfo(name = "idReceta")
-    val idReceta: Int
+    val idReceta: Int,
+
+    @ColumnInfo(name = "fechaGuardado")
+    val fechaGuardado: Long = System.currentTimeMillis()
 )

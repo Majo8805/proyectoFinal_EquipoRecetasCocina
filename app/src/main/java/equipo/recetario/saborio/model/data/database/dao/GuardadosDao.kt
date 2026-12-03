@@ -26,6 +26,9 @@ interface GuardadosDao {
     @Query("SELECT idReceta FROM RecetasGuardadas WHERE idUsuario = :usuarioId")
     fun observarIdsGuardados(usuarioId: Int): Flow<List<Int>>
 
+    @Query("SELECT fechaGuardado FROM RecetasGuardadas WHERE idUsuario = :usuarioId")
+    fun observarFechasGuardadas(usuarioId: Int): Flow<List<Long>>
+
     @Query("SELECT EXISTS(SELECT 1 FROM RecetasGuardadas WHERE idUsuario = :usuarioId AND idReceta = :recetaId)")
     fun observarEsGuardada(usuarioId: Int, recetaId: Int): Flow<Boolean>
 }

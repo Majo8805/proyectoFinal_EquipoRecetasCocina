@@ -42,5 +42,8 @@ data class RecetaEntity(
     val esPublica: Boolean,
 
     @ColumnInfo(name = "esSecretaReceta")
-    val esSecreta: Boolean
+    val esSecreta: Boolean,
+
+    @ColumnInfo(name = "fechaCreacion")
+    val fechaCreacion: Long = System.currentTimeMillis()
 )

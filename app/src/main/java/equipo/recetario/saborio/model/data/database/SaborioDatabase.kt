@@ -30,7 +30,7 @@ import equipo.recetario.saborio.model.data.database.dao.UsuarioDao
         CalificacionEntity::class,
         RecetaGuardadaEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class SaborioDatabase : RoomDatabase() {

@@ -3,7 +3,10 @@ package equipo.recetario.saborio.view.screens
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,10 +51,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -80,6 +92,8 @@ import equipo.recetario.saborio.view.components.ListaRecetas
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.viewModel.RecetasViewModel
+import equipo.recetario.saborio.viewModel.UsuarioViewModel
+import kotlinx.coroutines.flow.flowOf
 
 @Composable
 fun PerfilScreen(
@@ -94,27 +108,41 @@ fun PerfilScreen(
     onNavigateToAgregarReceta: () -> Unit = {},
     modoOscuro: Boolean = false,
     onModoOscuroChange: (Boolean) -> Unit = {},
-    recetasViewModel: RecetasViewModel = viewModel()
+    recetasViewModel: RecetasViewModel? = if (LocalInspectionMode.current) null else viewModel(),
+    usuarioViewModel: UsuarioViewModel? = if (LocalInspectionMode.current) null else viewModel()
 ) {
+    val isPreview = LocalInspectionMode.current
     val idUsuario = usuario.id.toIntOrNull() ?: 0
-    val misRecetas by remember(idUsuario) {
-        recetasViewModel.observarMisRecetas(idUsuario)
+    val misRecetas by remember(idUsuario, isPreview) {
+        if (isPreview || recetasViewModel == null) flowOf(emptyList())
+        else recetasViewModel.observarMisRecetas(idUsuario)
     }.collectAsState(initial = emptyList())
-    val misRecetasSecretas by remember(idUsuario) {
-        recetasViewModel.observarRecetasSecretas(idUsuario)
+    val misRecetasSecretas by remember(idUsuario, isPreview) {
+        if (isPreview || recetasViewModel == null) flowOf(emptyList())
+        else recetasViewModel.observarRecetasSecretas(idUsuario)
+    }.collectAsState(initial = emptyList())
+    val idsGuardados by remember(idUsuario, isPreview) {
+        if (isPreview || usuarioViewModel == null) flowOf(emptyList())
+        else usuarioViewModel.idsGuardados
+    }.collectAsState(initial = emptyList())
+    val actividadMensual by remember(idUsuario, isPreview) {
+        if (isPreview || usuarioViewModel == null) flowOf(emptyList())
+        else usuarioViewModel.actividadMensual
     }.collectAsState(initial = emptyList())
 
     val context = LocalContext.current
     var isBiometricAvailable by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        val biometricManager = BiometricManager.from(context)
-        when (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> {
-                isBiometricAvailable = true
-            }
-            else -> {
-                isBiometricAvailable = false
+        if (!isPreview) {
+            val biometricManager = BiometricManager.from(context)
+            when (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)) {
+                BiometricManager.BIOMETRIC_SUCCESS -> {
+                    isBiometricAvailable = true
+                }
+                else -> {
+                    isBiometricAvailable = false
+                }
             }
         }
     }
@@ -179,8 +207,13 @@ fun PerfilScreen(
                 onDesbloquearClick = handleDesbloquear
             )
             TituloSeccion("Gráfica de actividad")
-            TarjetaGrafica("Recetas guardadas por mes", R.drawable.grafica_actividad)
-            TarjetaGrafica("Distribución de recetas", R.drawable.grafica_distribucion)
+            TarjetaGraficaActividad(
+                datosMesesInput = if (actividadMensual.isNotEmpty()) actividadMensual else null
+            )
+            TarjetaGraficaDistribucion(
+                recetasPublicas = misRecetas.size,
+                recetasSecretas = misRecetasSecretas.size + idsGuardados.size
+            )
             TituloSeccion("Preferencias de la aplicación")
             TarjetaPreferencias(
                 modoOscuro = modoOscuro,
@@ -454,10 +487,11 @@ fun TarjetaFolderSecretas(cantidad: Int, onDesbloquearClick: () -> Unit) {
                         .clip(CircleShape)
                         .background(Orange)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = WhiteText
+                    Image(
+                        painter = painterResource(R.drawable.candado_resenas_secretas),
+                        contentDescription = "Folder de recetas secretas",
+                        modifier = Modifier.size(24.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(WhiteText)
                     )
                 }
                 Column {
@@ -500,8 +534,29 @@ fun TarjetaFolderSecretas(cantidad: Int, onDesbloquearClick: () -> Unit) {
     }
 }
 
+fun obtenerUltimos6Meses(): List<String> {
+    val hoy = YearMonth.now()
+    return (5 downTo 0).map { offset ->
+        val m = hoy.minusMonths(offset.toLong())
+        m.month.getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("es-ES"))
+            .replaceFirstChar { it.uppercase() }
+            .take(3)
+    }
+}
+
 @Composable
-fun TarjetaGrafica(titulo: String, imagen: Int) {
+fun TarjetaGraficaActividad(
+    datosMesesInput: List<Pair<String, Int>>? = null
+) {
+    val mesesDinamicos = remember { obtenerUltimos6Meses() }
+    val valoresMuestra = listOf(14, 22, 18, 31, 45, 27)
+
+    val datosMeses = remember(datosMesesInput, mesesDinamicos) {
+        datosMesesInput ?: mesesDinamicos.mapIndexed { index, mes ->
+            mes to (valoresMuestra.getOrNull(index) ?: (index + 1) * 5)
+        }
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -511,19 +566,270 @@ fun TarjetaGrafica(titulo: String, imagen: Int) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = titulo,
+                text = "Recetas guardadas por mes",
                 fontSize = 18.sp,
                 fontFamily = PlusJakartaSans,
                 fontWeight = FontWeight.SemiBold,
                 color = DarkTitleText
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Image(
-                painter = painterResource(imagen),
-                contentDescription = titulo,
-                modifier = Modifier.fillMaxWidth(),
-                contentScale = ContentScale.FillWidth
+            Spacer(modifier = Modifier.height(16.dp))
+            GraficaBarrasAnimadas(datos = datosMeses)
+        }
+    }
+}
+
+@Composable
+fun GraficaBarrasAnimadas(datos: List<Pair<String, Int>>) {
+    var animar by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { animar = true }
+
+    val progresoAnimacion by animateFloatAsState(
+        targetValue = if (animar) 1f else 0f,
+        animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+        label = "animacionBarras"
+    )
+
+    val maximo = (datos.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
+
+    Column {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val numLineas = 3
+                val paso = size.height / (numLineas + 1)
+                for (i in 1..numLineas) {
+                    val y = paso * i
+                    drawLine(
+                        color = Color(0xFFE8E2D9),
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                datos.forEach { (_, valor) ->
+                    val alturaObjetivo = (valor.toFloat() / maximo)
+                    val alturaAnimada = alturaObjetivo * progresoAnimacion
+
+                    val colorBarra = when {
+                        valor == maximo -> Color(0xFF9E2A00)
+                        valor >= maximo * 0.6f -> Color(0xFFFF6F43)
+                        else -> Color(0xFFFFBDAB)
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (valor > 0) {
+                            Text(
+                                text = valor.toString(),
+                                fontSize = 12.sp,
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DarkTitleText
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(22.dp)
+                                .fillMaxHeight(alturaAnimada.coerceAtLeast(0.04f))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colorBarra)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            datos.forEach { (mes, valor) ->
+                val esMaximo = valor == maximo
+                Text(
+                    text = mes,
+                    fontSize = 12.sp,
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = if (esMaximo) FontWeight.Bold else FontWeight.Medium,
+                    color = if (esMaximo) Color(0xFF9E2A00) else LightBrown,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+private data class ElementoDistribucion(
+    val etiqueta: String,
+    val cantidad: Int,
+    val color: Color
+)
+
+@Composable
+fun TarjetaGraficaDistribucion(
+    recetasPublicas: Int = 39,
+    recetasSecretas: Int = 21
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Distribución de recetas",
+                fontSize = 18.sp,
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.SemiBold,
+                color = DarkTitleText
             )
+            Spacer(modifier = Modifier.height(14.dp))
+            GraficaDeDonaAnimada(
+                publicas = recetasPublicas,
+                privadas = recetasSecretas
+            )
+        }
+    }
+}
+
+@Composable
+fun GraficaDeDonaAnimada(
+    publicas: Int,
+    privadas: Int
+) {
+    var animar by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { animar = true }
+
+    val progreso by animateFloatAsState(
+        targetValue = if (animar) 1f else 0f,
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+        label = "animacionDona"
+    )
+
+    val items = listOf(
+        ElementoDistribucion("Públicas", publicas, Color(0xFF9E2A00)),
+        ElementoDistribucion("Privadas", privadas, Color(0xFFFF6F43))
+    )
+
+    val total = items.sumOf { it.cantidad }.toFloat().coerceAtLeast(1f)
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(130.dp)
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                var anguloInicio = -90f
+                val grosor = 18.dp.toPx()
+
+                items.forEach { item ->
+                    val barridoTotal = (item.cantidad / total) * 360f
+                    val barridoAnimado = barridoTotal * progreso
+
+                    drawArc(
+                        color = item.color,
+                        startAngle = anguloInicio,
+                        sweepAngle = barridoAnimado,
+                        useCenter = false,
+                        style = Stroke(width = grosor, cap = StrokeCap.Round)
+                    )
+                    anguloInicio += barridoTotal
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = total.toInt().toString(),
+                    fontSize = 24.sp,
+                    fontFamily = Epilogue,
+                    fontWeight = FontWeight.Bold,
+                    color = DarkTitleText
+                )
+                Text(
+                    text = "Total",
+                    fontSize = 12.sp,
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Normal,
+                    color = LightBrown
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items.forEach { item ->
+                val porcentaje = ((item.cantidad / total) * 100).toInt()
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(item.color)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = item.etiqueta,
+                            fontSize = 14.sp,
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Medium,
+                            color = DarkTitleText
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "$porcentaje%",
+                            fontSize = 15.sp,
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            color = item.color
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "(${item.cantidad})",
+                            fontSize = 12.sp,
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Normal,
+                            color = LightBrown
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -666,7 +972,11 @@ fun PreviewTarjetaPreferencias() {
 @Composable
 fun PreviewTarjetaGrafica() {
     SaborioTheme {
-        TarjetaGrafica("Recetas guardadas por mes", R.drawable.grafica_actividad) }
+        Column {
+            TarjetaGraficaActividad()
+            TarjetaGraficaDistribucion()
+        }
+    }
 }
 
 @Preview(showBackground = true)
