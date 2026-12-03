@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
-import equipo.recetario.saborio.ui.theme.DarkText
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.SaborioTheme
 
@@ -43,7 +42,7 @@ fun BarraSuperiorAnadirReceta(
         Image(
             painter = painterResource(id = R.drawable.arrow_back_24px),
             contentDescription = "Regresar",
-            colorFilter = ColorFilter.tint(DarkText),
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
             modifier = Modifier
                 .size(28.dp)
                 .clickable(
@@ -58,7 +57,7 @@ fun BarraSuperiorAnadirReceta(
             text = titulo,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,
-                color = DarkText,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 22.sp,
                 fontFamily = PlusJakartaSans
             )

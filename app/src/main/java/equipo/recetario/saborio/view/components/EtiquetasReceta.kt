@@ -33,7 +33,7 @@ fun EtiquetasReceta(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSection)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -61,14 +61,14 @@ fun EtiquetasReceta(
                         text = "Etiquetas de la receta",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = DarkText,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 18.sp
                         )
                     )
                     Text(
                         text = "Ayuda a otros a descubrirla por ocasión o dieta",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = Brown,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -85,7 +85,7 @@ fun EtiquetasReceta(
                     Surface(
                         modifier = Modifier.clickable { onToggleEtiqueta(tag) },
                         shape = RoundedCornerShape(50),
-                        color = if (isSelected) Orange else Color.White
+                        color = if (isSelected) Orange else MaterialTheme.colorScheme.recipeSubsection
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -94,7 +94,7 @@ fun EtiquetasReceta(
                         ) {
                             Text(
                                 text = tag,
-                                color = if (isSelected) Color.White else DarkText,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -152,19 +152,19 @@ fun EtiquetasReceta(
                 OutlinedTextField(
                     value = nuevaEtiquetaText,
                     onValueChange = { nuevaEtiquetaText = it },
-                    placeholder = { Text("Añadir otra etiqueta...", color = Color.Gray, fontSize = 14.sp) },
+                    placeholder = { Text("Añadir otra etiqueta...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
+                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
                     shape = RoundedCornerShape(50),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = MaterialTheme.colorScheme.recipeInput,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.recipeInput,
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent,
-                        focusedTextColor = DarkText,
-                        unfocusedTextColor = DarkText
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                     ),
                     singleLine = true
                 )

@@ -75,12 +75,8 @@ import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
-import equipo.recetario.saborio.ui.theme.Brown
-import equipo.recetario.saborio.ui.theme.DarkTitleText
+import equipo.recetario.saborio.ui.theme.DarkBackground
 import equipo.recetario.saborio.ui.theme.Epilogue
-import equipo.recetario.saborio.ui.theme.LightBrown
-import equipo.recetario.saborio.ui.theme.LightBrownGrey
-import equipo.recetario.saborio.ui.theme.LighterBrownGrey
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
@@ -292,7 +288,7 @@ fun TarjetaEncabezadoPerfil(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier
@@ -346,7 +342,7 @@ fun EncabezadoPerfil(usuario: Usuario) {
             fontFamily = Epilogue,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            color = DarkTitleText
+            color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -355,7 +351,7 @@ fun EncabezadoPerfil(usuario: Usuario) {
             fontFamily = PlusJakartaSans,
             fontWeight = FontWeight.Normal,
             textAlign = TextAlign.Center,
-            color = LightBrown
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -365,7 +361,7 @@ fun EstadisticaPerfil(valor: Int, etiqueta: String, modifier: Modifier = Modifie
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(
             modifier = Modifier
@@ -382,7 +378,7 @@ fun EstadisticaPerfil(valor: Int, etiqueta: String, modifier: Modifier = Modifie
             )
             Text(
                 text = etiqueta,
-                color = Brown,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 13.sp,
                 fontFamily = PlusJakartaSans,
                 fontWeight = FontWeight.Bold
@@ -409,8 +405,8 @@ fun BotonEditarPerfil(onClick: () -> Unit) {
         modifier = Modifier.height(40.dp),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFFEAE6E0),
-            contentColor = Brown
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
         elevation = null
     ) {
@@ -418,7 +414,7 @@ fun BotonEditarPerfil(onClick: () -> Unit) {
             painter = painterResource(R.drawable.ic_editar_datos),
             contentDescription = "Editar datos personales",
             modifier = Modifier.size(18.dp),
-            tint = Brown
+            tint = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
@@ -426,13 +422,16 @@ fun BotonEditarPerfil(onClick: () -> Unit) {
             fontSize = 14.sp,
             fontFamily = PlusJakartaSans,
             fontWeight = FontWeight.Bold,
-            color = Brown
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
 
 @Composable
 fun BotonCerrarSesion(onClick: () -> Unit) {
+    val colorScheme = MaterialTheme.colorScheme
+    val esModoOscuro = colorScheme.background == DarkBackground
+
     Button(
         onClick = onClick,
         modifier = Modifier
@@ -441,8 +440,8 @@ fun BotonCerrarSesion(onClick: () -> Unit) {
             .height(48.dp),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Peach,
-            contentColor = Orange
+            containerColor = if (esModoOscuro) colorScheme.surfaceVariant else Peach,
+            contentColor = if (esModoOscuro) colorScheme.onSurface else Orange
         ),
         elevation = null
     ) {
@@ -450,7 +449,7 @@ fun BotonCerrarSesion(onClick: () -> Unit) {
             painter = painterResource(R.drawable.ic_cerrar_sesion),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = Orange
+            tint = if (esModoOscuro) colorScheme.onSurface else Orange
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
@@ -458,7 +457,7 @@ fun BotonCerrarSesion(onClick: () -> Unit) {
             fontSize = 15.sp,
             fontFamily = PlusJakartaSans,
             fontWeight = FontWeight.Bold,
-            color = Orange
+            color = if (esModoOscuro) colorScheme.onSurface else Orange
         )
     }
 }
@@ -470,7 +469,7 @@ fun TarjetaFolderSecretas(cantidad: Int, onDesbloquearClick: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -500,14 +499,14 @@ fun TarjetaFolderSecretas(cantidad: Int, onDesbloquearClick: () -> Unit) {
                         fontSize = 18.sp,
                         fontFamily = Epilogue,
                         fontWeight = FontWeight.Bold,
-                        color = DarkTitleText
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "$cantidad recetas secretas",
                         fontSize = 13.sp,
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Normal,
-                        color = LightBrown
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -562,7 +561,7 @@ fun TarjetaGraficaActividad(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -570,7 +569,7 @@ fun TarjetaGraficaActividad(
                 fontSize = 18.sp,
                 fontFamily = PlusJakartaSans,
                 fontWeight = FontWeight.SemiBold,
-                color = DarkTitleText
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
             GraficaBarrasAnimadas(datos = datosMeses)
@@ -580,6 +579,7 @@ fun TarjetaGraficaActividad(
 
 @Composable
 fun GraficaBarrasAnimadas(datos: List<Pair<String, Int>>) {
+    val colorCuadricula = MaterialTheme.colorScheme.outlineVariant
     var animar by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { animar = true }
 
@@ -603,7 +603,7 @@ fun GraficaBarrasAnimadas(datos: List<Pair<String, Int>>) {
                 for (i in 1..numLineas) {
                     val y = paso * i
                     drawLine(
-                        color = Color(0xFFE8E2D9),
+                        color = colorCuadricula,
                         start = Offset(0f, y),
                         end = Offset(size.width, y),
                         strokeWidth = 1.dp.toPx(),
@@ -638,7 +638,7 @@ fun GraficaBarrasAnimadas(datos: List<Pair<String, Int>>) {
                                 fontSize = 12.sp,
                                 fontFamily = PlusJakartaSans,
                                 fontWeight = FontWeight.SemiBold,
-                                color = DarkTitleText
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
@@ -667,7 +667,7 @@ fun GraficaBarrasAnimadas(datos: List<Pair<String, Int>>) {
                     fontSize = 12.sp,
                     fontFamily = PlusJakartaSans,
                     fontWeight = if (esMaximo) FontWeight.Bold else FontWeight.Medium,
-                    color = if (esMaximo) Color(0xFF9E2A00) else LightBrown,
+                    color = if (esMaximo) Orange else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
@@ -692,7 +692,7 @@ fun TarjetaGraficaDistribucion(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -700,7 +700,7 @@ fun TarjetaGraficaDistribucion(
                 fontSize = 18.sp,
                 fontFamily = PlusJakartaSans,
                 fontWeight = FontWeight.SemiBold,
-                color = DarkTitleText
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(14.dp))
             GraficaDeDonaAnimada(
@@ -766,14 +766,14 @@ fun GraficaDeDonaAnimada(
                     fontSize = 24.sp,
                     fontFamily = Epilogue,
                     fontWeight = FontWeight.Bold,
-                    color = DarkTitleText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "Total",
                     fontSize = 12.sp,
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.Normal,
-                    color = LightBrown
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -809,7 +809,7 @@ fun GraficaDeDonaAnimada(
                             fontSize = 14.sp,
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.Medium,
-                            color = DarkTitleText
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Text(
@@ -825,7 +825,7 @@ fun GraficaDeDonaAnimada(
                             fontSize = 12.sp,
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.Normal,
-                            color = LightBrown
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -840,7 +840,7 @@ fun SwitchEstiloStoryboard(
     onCheckedChange: (Boolean) -> Unit
 ) {
     val trackColor by animateColorAsState(
-        targetValue = if (checked) Orange else Color(0xFFE5DFD7),
+        targetValue = if (checked) Orange else MaterialTheme.colorScheme.surfaceVariant,
         label = "trackColor"
     )
     val bias by animateFloatAsState(
@@ -880,7 +880,7 @@ fun TarjetaPreferencias(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LighterBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -894,7 +894,7 @@ fun TarjetaPreferencias(
                 fontSize = 16.sp,
                 fontFamily = PlusJakartaSans,
                 fontWeight = FontWeight.SemiBold,
-                color = DarkTitleText
+                color = MaterialTheme.colorScheme.onSurface
             )
             SwitchEstiloStoryboard(
                 checked = modoOscuro,
@@ -911,7 +911,7 @@ fun TituloSeccion(texto: String) {
         fontSize = 20.sp,
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
-        color = DarkTitleText,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
     )
 }

@@ -35,7 +35,7 @@ fun ConfiguracionPrivacidad(
             text = "CONFIGURACIÓN DE PRIVACIDAD",
             style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = FontWeight.Bold,
-                color = DarkTitleText,
+                color = MaterialTheme.colorScheme.onSurface,
                 letterSpacing = 1.sp
             )
         )
@@ -52,7 +52,7 @@ fun ConfiguracionPrivacidad(
                     onCompartirChange(true)
                 },
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSection)
         ) {
             Row(
                 modifier = Modifier
@@ -68,7 +68,7 @@ fun ConfiguracionPrivacidad(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(CirclePeachBg, shape = CircleShape),
+                            .background(MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -82,13 +82,13 @@ fun ConfiguracionPrivacidad(
                         Text(
                             text = "Compartir receta (Pública)",
                             fontWeight = FontWeight.Bold,
-                            color = DarkTitleText,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 16.sp
                         )
                         Text(
                             text = "La receta será visible para otros usuarios en la sección \"Explorar recetas\". Si no se activa, solo tú podrás verla.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = Brown,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 18.sp
                             )
                         )
@@ -98,7 +98,7 @@ fun ConfiguracionPrivacidad(
                     modifier = Modifier
                         .size(22.dp)
                         .background(
-                            color = if (compartirReceta) Orange else Color.White,
+                            color = if (compartirReceta) Orange else MaterialTheme.colorScheme.recipeSubsection,
                             shape = CircleShape
                         )
                         .border(
@@ -122,7 +122,7 @@ fun ConfiguracionPrivacidad(
                     onSecretaChange(true)
                 },
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSection)
         ) {
             Row(
                 modifier = Modifier
@@ -138,7 +138,7 @@ fun ConfiguracionPrivacidad(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(CirclePeachBg, shape = CircleShape),
+                            .background(MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -152,13 +152,13 @@ fun ConfiguracionPrivacidad(
                         Text(
                             text = "Receta secreta (Privada)",
                             fontWeight = FontWeight.Bold,
-                            color = DarkTitleText,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 16.sp
                         )
                         Text(
                             text = "Solo tú podrás acceder desde tu perfil a esta receta, autenticando con tu huella dactilar.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = Brown,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 18.sp
                             )
                         )
@@ -168,7 +168,7 @@ fun ConfiguracionPrivacidad(
                     modifier = Modifier
                         .size(22.dp)
                         .background(
-                            color = if (recetaSecreta) Orange else Color.White,
+                            color = if (recetaSecreta) Orange else MaterialTheme.colorScheme.recipeSubsection,
                             shape = CircleShape
                         )
                         .border(

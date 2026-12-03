@@ -29,7 +29,7 @@ fun PasosPreparacion(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSection)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -63,14 +63,14 @@ fun PasosPreparacion(
                             text = "Pasos de preparación",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = DarkText,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 18.sp
                             )
                         )
                         Text(
                             text = "Lista de pasos",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = Brown,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Bold
                             )
                         )
@@ -79,13 +79,13 @@ fun PasosPreparacion(
 
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.recipeSubsection
                 ) {
                     Text(
                         text = "${pasos.size} pasos",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            color = DarkText,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -97,7 +97,7 @@ fun PasosPreparacion(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSubsection)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -128,7 +128,7 @@ fun PasosPreparacion(
                                 Text(
                                     text = "Paso ${index + 1}",
                                     fontWeight = FontWeight.Bold,
-                                    color = DarkText,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 16.sp
                                 )
                             }
@@ -140,7 +140,7 @@ fun PasosPreparacion(
                                     painter = painterResource(id = R.drawable.delete_24px),
                                     contentDescription = "Borrar paso",
                                     modifier = Modifier.size(18.dp),
-                                    colorFilter = ColorFilter.tint(Brown)
+                                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
                                 )
                             }
                         }
@@ -148,7 +148,7 @@ fun PasosPreparacion(
                         Text(
                             text = paso,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                color = DarkText,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 lineHeight = 20.sp
                             )
                         )
@@ -156,11 +156,10 @@ fun PasosPreparacion(
                 }
             }
 
-            // Cuadro específico con fondo #F7F3ED para agregar nuevo paso
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFFF7F3ED)
+                color = MaterialTheme.colorScheme.recipeInputWell
             ) {
                 Column(
                     modifier = Modifier
@@ -171,19 +170,19 @@ fun PasosPreparacion(
                     OutlinedTextField(
                         value = nuevoPasoText,
                         onValueChange = { nuevoPasoText = it },
-                        placeholder = { Text("Escribe el siguiente paso", color = Color.Gray, fontSize = 14.sp) },
+                        placeholder = { Text("Escribe el siguiente paso", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 80.dp),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = MaterialTheme.colorScheme.recipeInput,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.recipeInput,
                             focusedBorderColor = Color.Transparent,
                             unfocusedBorderColor = Color.Transparent,
-                            focusedTextColor = DarkText,
-                            unfocusedTextColor = DarkText
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                         )
                     )
 

@@ -25,7 +25,7 @@ fun EnlaceFuente(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSection)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -39,12 +39,12 @@ fun EnlaceFuente(
                     painter = painterResource(id = R.drawable.link),
                     contentDescription = "Link",
                     modifier = Modifier.size(20.dp),
-                    colorFilter = ColorFilter.tint(DarkText)
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
                 )
                 Text(
                     text = "Enlace a la fuente original (opcional)",
                     fontWeight = FontWeight.Bold,
-                    color = DarkText,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 16.sp
                 )
             }
@@ -52,19 +52,19 @@ fun EnlaceFuente(
             OutlinedTextField(
                 value = url,
                 onValueChange = onUrlChange,
-                placeholder = { Text("https://...", color = Color.Gray, fontSize = 14.sp) },
+                placeholder = { Text("https://...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = DarkText),
+                textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
                 shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = MaterialTheme.colorScheme.recipeInput,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.recipeInput,
                     focusedBorderColor = Color.Transparent,
                     unfocusedBorderColor = Color.Transparent,
-                    focusedTextColor = DarkText,
-                    unfocusedTextColor = DarkText
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                 ),
                 singleLine = true
             )
@@ -72,7 +72,7 @@ fun EnlaceFuente(
             Text(
                 text = "Si te inspiraste en un blog o canal de cocina, da crédito al autor.",
                 style = MaterialTheme.typography.bodySmall.copy(
-                    color = Brown,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold
                 )
             )
@@ -122,7 +122,7 @@ fun SeccionAccionesGuardado(
         Text(
             text = "Descartar cambios",
             style = MaterialTheme.typography.bodyMedium.copy(
-                color = Brown,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             ),

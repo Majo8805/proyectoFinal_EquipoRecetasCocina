@@ -53,7 +53,7 @@ fun InformacionBasicaReceta(
                             text = "Ej. Tacos al pastor",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Gray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -106,7 +106,7 @@ fun InformacionBasicaReceta(
                         Text(
                             text = "Escribe una breve descripción...",
                             fontSize = 16.sp,
-                            color = Color.Gray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     colors = OutlinedTextFieldDefaults.colors(

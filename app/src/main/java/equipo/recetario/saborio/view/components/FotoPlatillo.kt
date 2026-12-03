@@ -80,8 +80,8 @@ fun FotoPlatillo(
 
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
-            BackgrounLightBrown,
-            Color(0xFFEADBCE)
+            MaterialTheme.colorScheme.recipePhotoGradientStart,
+            MaterialTheme.colorScheme.recipePhotoGradientEnd
         )
     )
 
@@ -147,7 +147,7 @@ fun FotoPlatillo(
                     text = "Foto del platillo",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = DarkTitleText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 20.sp
                     )
                 )
@@ -155,7 +155,7 @@ fun FotoPlatillo(
                 Text(
                     text = "Una imagen apetitosa despierta todos los sentidos antes del primer bocado.",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = Brown,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         fontSize = 14.sp
                     ),

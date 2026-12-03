@@ -42,7 +42,7 @@ fun ListaIngredientes(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LightBrownGrey)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSection)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -71,7 +71,7 @@ fun ListaIngredientes(
                         text = "Ingredientes",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = DarkText,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 17.sp,
                             fontFamily = PlusJakartaSans
                         )
@@ -79,7 +79,7 @@ fun ListaIngredientes(
                     Text(
                         text = "Agrega proporciones exactas",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = Brown,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold,
                             fontFamily = PlusJakartaSans
                         )
@@ -92,7 +92,7 @@ fun ListaIngredientes(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(50),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.recipeSubsection)
                 ) {
                     Row(
                         modifier = Modifier
@@ -110,7 +110,7 @@ fun ListaIngredientes(
                                 Text(
                                     text = item.nombre,
                                     fontWeight = FontWeight.Bold,
-                                    color = DarkText,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 15.sp,
                                     fontFamily = PlusJakartaSans
                                 )
@@ -131,18 +131,17 @@ fun ListaIngredientes(
                                 painter = painterResource(id = R.drawable.delete_24px),
                                 contentDescription = "Eliminar",
                                 modifier = Modifier.size(18.dp),
-                                colorFilter = ColorFilter.tint(Brown)
+                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
                     }
                 }
             }
 
-            // Cuadro específico para agregar nuevo ingrediente con fondo #F7F3ED
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFFF7F3ED)
+                color = MaterialTheme.colorScheme.recipeInputWell
             ) {
                 Column(
                     modifier = Modifier
@@ -180,7 +179,7 @@ fun ListaIngredientes(
                                     .fillMaxWidth()
                                     .height(38.dp),
                                 shape = RoundedCornerShape(50),
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.recipeInput
                             ) {
                                 Row(
                                     modifier = Modifier.padding(start = 14.dp, end = 8.dp),
@@ -189,7 +188,7 @@ fun ListaIngredientes(
                                 ) {
                                     Text(
                                         text = unidadSeleccionada.ifBlank { "Unidad de medida" },
-                                        color = if (unidadSeleccionada.isBlank()) Color.Gray else DarkText,
+                                        color = if (unidadSeleccionada.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                         fontSize = 13.sp,
                                         fontFamily = PlusJakartaSans,
                                         maxLines = 1
@@ -197,7 +196,7 @@ fun ListaIngredientes(
                                     Icon(
                                         imageVector = Icons.Filled.ArrowDropDown,
                                         contentDescription = "Seleccionar unidad",
-                                        tint = Brown
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -205,11 +204,11 @@ fun ListaIngredientes(
                             ExposedDropdownMenu(
                                 expanded = expandedComboBox,
                                 onDismissRequest = { expandedComboBox = false },
-                                modifier = Modifier.background(Color.White)
+                                modifier = Modifier.background(MaterialTheme.colorScheme.recipeInput)
                             ) {
                                 opcionesUnidades.forEach { opcion ->
                                     DropdownMenuItem(
-                                        text = { Text(opcion, color = DarkText, fontFamily = PlusJakartaSans) },
+                                        text = { Text(opcion, color = MaterialTheme.colorScheme.onSurface, fontFamily = PlusJakartaSans) },
                                         onClick = {
                                             unidadSeleccionada = opcion
                                             expandedComboBox = false
@@ -278,7 +277,7 @@ private fun CampoIngrediente(
     Surface(
         modifier = modifier.height(38.dp),
         shape = RoundedCornerShape(50),
-        color = Color.White
+        color = MaterialTheme.colorScheme.recipeInput
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 14.dp),
@@ -291,14 +290,14 @@ private fun CampoIngrediente(
                 singleLine = true,
                 textStyle = LocalTextStyle.current.copy(
                     fontSize = 14.sp,
-                    color = DarkText,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontFamily = PlusJakartaSans
                 ),
                 decorationBox = { innerTextField ->
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            color = LightBrown,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp,
                             fontFamily = PlusJakartaSans,
                             maxLines = 1

@@ -42,10 +42,12 @@ import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.RecetaPrueba
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.ui.theme.Brown
+import equipo.recetario.saborio.ui.theme.DarkBackground
 import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
+import equipo.recetario.saborio.utilities.EtiquetasPredeterminadas
 import equipo.recetario.saborio.utilities.getColorByEtiqueta
 
 @Composable
@@ -191,6 +193,12 @@ fun EtiquetaTag(
 ) {
     val colores = getColorByEtiqueta(texto)
     val colorTextoGrande = if (colores.second == Color.White) colores.first else colores.second
+    val esPersonalizada = EtiquetasPredeterminadas.listaEtiquetas.none {
+        it.equals(texto, ignoreCase = true)
+    }
+    val textoClaroEnOscuro = grande &&
+        MaterialTheme.colorScheme.background == DarkBackground &&
+        (esPersonalizada || texto.equals(EtiquetasPredeterminadas.PANADERIA, ignoreCase = true))
     Surface(
         modifier = modifier,
         color = if (grande) MaterialTheme.colorScheme.surfaceVariant else colores.first,
@@ -198,7 +206,11 @@ fun EtiquetaTag(
     ) {
         Text(
             text = texto,
-            color = if (grande) colorTextoGrande else colores.second,
+            color = when {
+                textoClaroEnOscuro -> MaterialTheme.colorScheme.onSurface
+                grande -> colorTextoGrande
+                else -> colores.second
+            },
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = PlusJakartaSans,
