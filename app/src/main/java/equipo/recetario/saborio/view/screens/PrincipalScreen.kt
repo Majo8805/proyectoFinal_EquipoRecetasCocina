@@ -46,8 +46,10 @@ fun PrincipalScreen(
 ) {
     val etiquetas by viewModel.etiquetasDisponibles.collectAsState()
 
-    LaunchedEffect(key1 = pestana) {
-        viewModel.cargarRecetas(pestana = pestana, nombreUsuario = usuario.nombre)
+    val idUsuario = usuario.id.toIntOrNull() ?: 0
+
+    LaunchedEffect(key1 = pestana, key2 = idUsuario) {
+        viewModel.cargarRecetas(pestana = pestana, idUsuario = idUsuario)
     }
 
     Surface(
@@ -105,7 +107,7 @@ fun PrincipalScreen(
                     recetas = viewModel.recetasAMostrar,
                     mostrarBotonGuardar = viewModel.mostrarBotonGuardar,
                     onGuardarClick = { receta ->
-                        viewModel.cambiarEstadoGuardado(receta)
+                        viewModel.cambiarEstadoGuardado(idUsuario, receta)
                     },
                     onRecetaClick = onRecetaClick
                 )

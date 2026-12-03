@@ -1,6 +1,7 @@
 package equipo.recetario.saborio.model.data.database.mappers
 
 import android.content.Context
+import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
 import equipo.recetario.saborio.model.domain.Ingrediente
 import equipo.recetario.saborio.model.domain.Receta
@@ -28,8 +29,13 @@ fun RecetaEntity.toDomain(
     cantidadCalificaciones: Int = 0,
     esGuardada: Boolean = false
 ): Receta {
-    val recursoImagen = context.resources.getIdentifier(fotografia, "drawable", context.packageName)
-    require(recursoImagen != 0) { "No se encontró la imagen guardada para $nombre." }
+    val esFotoDeGaleria = fotografia.contains("://")
+    val recursoImagen = if (esFotoDeGaleria) {
+        R.drawable.logo_icon
+    } else {
+        context.resources.getIdentifier(fotografia, "drawable", context.packageName)
+            .also { require(it != 0) { "No se encontró la imagen guardada para $nombre." } }
+    }
 
     return Receta(
         id = id.toString(),
@@ -45,6 +51,8 @@ fun RecetaEntity.toDomain(
         nombreAutor = nombreAutor,
         calificacion = calificacion,
         esGuardada = esGuardada,
-        cantidadCalificaciones = cantidadCalificaciones
+        cantidadCalificaciones = cantidadCalificaciones,
+        idAutor = idUsuario,
+        fotoUri = fotografia.takeIf { esFotoDeGaleria }
     )
 }

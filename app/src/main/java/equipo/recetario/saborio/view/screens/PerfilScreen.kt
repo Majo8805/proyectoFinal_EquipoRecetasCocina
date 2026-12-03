@@ -60,8 +60,6 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import java.util.concurrent.Executor
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.getMisRecetas
-import equipo.recetario.saborio.model.data.getRecetasSecretas
 import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
@@ -79,6 +77,9 @@ import equipo.recetario.saborio.ui.theme.WhiteText
 import equipo.recetario.saborio.view.components.BarraInferior
 import equipo.recetario.saborio.view.components.BarraSuperior
 import equipo.recetario.saborio.view.components.ListaRecetas
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import equipo.recetario.saborio.viewModel.RecetasViewModel
 
 @Composable
 fun PerfilScreen(
@@ -92,10 +93,16 @@ fun PerfilScreen(
     onCerrarSesionClick: () -> Unit,
     onNavigateToAgregarReceta: () -> Unit = {},
     modoOscuro: Boolean = false,
-    onModoOscuroChange: (Boolean) -> Unit = {}
+    onModoOscuroChange: (Boolean) -> Unit = {},
+    recetasViewModel: RecetasViewModel = viewModel()
 ) {
-    val misRecetas = getMisRecetas(usuario.nombre)
-    val misRecetasSecretas = getRecetasSecretas(usuario.nombre)
+    val idUsuario = usuario.id.toIntOrNull() ?: 0
+    val misRecetas by remember(idUsuario) {
+        recetasViewModel.observarMisRecetas(idUsuario)
+    }.collectAsState(initial = emptyList())
+    val misRecetasSecretas by remember(idUsuario) {
+        recetasViewModel.observarRecetasSecretas(idUsuario)
+    }.collectAsState(initial = emptyList())
 
     val context = LocalContext.current
     var isBiometricAvailable by remember { mutableStateOf(false) }
@@ -614,7 +621,7 @@ fun PreviewTarjetaFolderSecretas() {
 fun PreviewRecetasSecretasScreen() {
     SaborioTheme {
         RecetasSecretasScreen(
-            recetas = getRecetasSecretas(usuarioMuestra.nombre),
+            recetas = emptyList(),
             onVolverClick = {}
         )
     }

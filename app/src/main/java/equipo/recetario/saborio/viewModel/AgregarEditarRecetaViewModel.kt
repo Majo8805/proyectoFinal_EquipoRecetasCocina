@@ -1,19 +1,32 @@
 package equipo.recetario.saborio.viewModel
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import equipo.recetario.saborio.model.data.database.SaborioDatabase
+import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
+import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
+import equipo.recetario.saborio.model.data.database.mappers.toDomain
 import equipo.recetario.saborio.model.data.listaRecetas
 import equipo.recetario.saborio.view.components.IngredienteItem
+import kotlinx.coroutines.launch
 
 /**
  * ViewModel que gestiona el estado y realiza las validaciones para la pantalla
  * PantallaAgregarEditarReceta.
  */
-class AgregarEditarRecetaViewModel : ViewModel() {
+class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val appContext = application.applicationContext
+    private val recetaDao = SaborioDatabase.getInstance(application).recetaDao()
+
+    var guardando by mutableStateOf(false)
+        private set
     // --- ESTADOS DEL FORMULARIO ---
     var esEdicion by mutableStateOf(false)
         private set
@@ -81,28 +94,30 @@ class AgregarEditarRecetaViewModel : ViewModel() {
         fotoUri = null
         fotoDrawableRes = null
 
-        if (id != null) {
-            val receta = listaRecetas.find { it.id == id }
-            if (receta != null) {
-                nombreReceta = receta.nombre
-                descripcionReceta = receta.descripcionBreve
-                listaIngredientes.clear()
-                listaIngredientes.addAll(receta.ingredientes.map {
-                    IngredienteItem(
-                        nombre = it.nombre,
-                        cantidad = if (it.cantidad % 1.0 == 0.0) it.cantidad.toInt().toString() else it.cantidad.toString(),
-                        unidad = it.unidadMedida
-                    )
-                })
-                listaPasos.clear()
-                listaPasos.addAll(receta.pasosPreparacion)
-                etiquetasSeleccionadas.clear()
-                etiquetasSeleccionadas.addAll(receta.etiquetas)
-                compartirReceta = receta.esPublica
-                recetaSecreta = receta.esSecreta
-                enlaceFuenteUrl = receta.enlaceWeb ?: ""
-                fotoDrawableRes = receta.fotografia
-            }
+        val idInt = id?.toIntOrNull() ?: return
+        viewModelScope.launch {
+            val completa = recetaDao.obtenerRecetaCompleta(idInt) ?: return@launch
+            val receta = completa.toDomain(appContext)
+
+            nombreReceta = receta.nombre
+            descripcionReceta = receta.descripcionBreve
+            listaIngredientes.clear()
+            listaIngredientes.addAll(receta.ingredientes.map {
+                IngredienteItem(
+                    nombre = it.nombre,
+                    cantidad = if (it.cantidad % 1.0 == 0.0) it.cantidad.toInt().toString() else it.cantidad.toString(),
+                    unidad = it.unidadMedida
+                )
+            })
+            listaPasos.clear()
+            listaPasos.addAll(receta.pasosPreparacion)
+            etiquetasSeleccionadas.clear()
+            etiquetasSeleccionadas.addAll(receta.etiquetas)
+            recetaSecreta = receta.esSecreta || !receta.esPublica
+            compartirReceta = !recetaSecreta
+            enlaceFuenteUrl = receta.enlaceWeb ?: ""
+            fotoUri = receta.fotoUri
+            fotoDrawableRes = if (receta.fotoUri == null) receta.fotografia else null
         }
     }
 
@@ -348,5 +363,49 @@ class AgregarEditarRecetaViewModel : ViewModel() {
             vEtiquetas && vEnlace && vFoto
         errorGeneral = if (!esValido) "Revisa los campos para continuar" else null
         return esValido
+    }
+
+    fun guardarReceta(idUsuario: Int, onResultado: (Boolean) -> Unit) {
+        if (guardando) return
+        if (!validarFormularioCompleto()) {
+            onResultado(false)
+            return
+        }
+        guardando = true
+        viewModelScope.launch {
+            try {
+                val receta = RecetaEntity(
+                    id = if (esEdicion) recetaIdEdicion?.toIntOrNull() ?: 0 else 0,
+                    idUsuario = idUsuario,
+                    nombre = nombreReceta.trim(),
+                    descripcionBreve = descripcionReceta.trim(),
+                    fotografia = fotoUri?.takeIf { it.isNotBlank() }
+                        ?: appContext.resources.getResourceEntryName(fotoDrawableRes!!),
+                    enlaceWeb = enlaceFuenteUrl.trim().ifBlank { null },
+                    esPublica = compartirReceta,
+                    esSecreta = recetaSecreta
+                )
+                val ingredientes = listaIngredientes.map {
+                    IngredienteEntity(
+                        idReceta = 0,
+                        nombre = it.nombre,
+                        cantidad = it.cantidad.replace(',', '.').toDoubleOrNull() ?: 0.0,
+                        unidadMedida = it.unidad
+                    )
+                }
+                recetaDao.guardarRecetaCompleta(
+                    receta = receta,
+                    ingredientes = ingredientes,
+                    pasos = listaPasos.toList(),
+                    etiquetas = etiquetasSeleccionadas.toList()
+                )
+                onResultado(true)
+            } catch (_: Exception) {
+                errorGeneral = "No se pudo guardar la receta"
+                onResultado(false)
+            } finally {
+                guardando = false
+            }
+        }
     }
 }

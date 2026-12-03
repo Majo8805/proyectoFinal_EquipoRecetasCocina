@@ -8,6 +8,7 @@ import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
 import equipo.recetario.saborio.model.data.database.entities.PasoEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaEtiquetaCrossRef
+import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 
 data class RecetaCompleta(
     @Embedded
@@ -34,5 +35,11 @@ data class RecetaCompleta(
             entityColumn = "idEtiqueta"
         )
     )
-    val etiquetas: List<EtiquetaEntity>
+    val etiquetas: List<EtiquetaEntity>,
+
+    @Relation(
+        parentColumn = "idUsuario",
+        entityColumn = "idUsuario"
+    )
+    val autor: UsuarioEntity
 )

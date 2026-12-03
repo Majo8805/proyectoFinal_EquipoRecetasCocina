@@ -7,18 +7,18 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.model.data.database.SaborioDatabase
+import equipo.recetario.saborio.model.data.database.entities.CalificacionEntity
 import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
+import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.mappers.toDomain
-import equipo.recetario.saborio.model.data.database.relations.RecetaCompleta
 import equipo.recetario.saborio.model.data.filtrarPorEtiqueta
-import equipo.recetario.saborio.model.data.guardadoGlobalDeRecetas
 import equipo.recetario.saborio.model.domain.Receta
 import java.text.Normalizer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -28,6 +28,8 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
     private val appContext = application.applicationContext
     private val database = SaborioDatabase.getInstance(application)
     private val recetaConsultaDao = database.recetaConsultaDao()
+    private val guardadosDao = database.guardadosDao()
+    private val calificacionDao = database.calificacionDao()
 
     val etiquetasDisponibles: StateFlow<List<EtiquetaEntity>> =
         database.etiquetaDao()
@@ -46,7 +48,7 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
     private var todasLasRecetas: List<Receta> = emptyList()
     private var listaBasePorPestaña: List<Receta> = emptyList()
     private var pestanaActual = "Inicio"
-    private var nombreUsuarioActual = ""
+    private var idUsuarioActual = 0
     private var observadorRecetas: Job? = null
     private var ordenAscendente = false
     private var ordenSeleccionado = false
@@ -64,28 +66,57 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
     val mostrarBotonGuardar: Boolean
         get() = pestanaActual == "Explorar" || pestanaActual == "Guardadas"
 
-    fun observarRecetasCompletas(): Flow<List<RecetaCompleta>> =
-        recetaConsultaDao.observarRecetasCompletas()
+    // Todas las recetas desde Room: autor (JOIN), promedio y "guardada" para este usuario
+    private fun observarTodasLasRecetas(idUsuario: Int): Flow<List<Receta>> =
+        combine(
+            recetaConsultaDao.observarRecetasCompletas(),
+            calificacionDao.observarResumenes(),
+            guardadosDao.observarIdsGuardados(idUsuario)
+        ) { recetas, resumenes, idsGuardados ->
+            val resumenPorReceta = resumenes.associateBy { it.idReceta }
+            recetas.map { completa ->
+                completa.toDomain(
+                    context = appContext,
+                    resumen = resumenPorReceta[completa.receta.id],
+                    esGuardada = completa.receta.id in idsGuardados
+                )
+            }
+        }
 
-    fun observarRecetaCompleta(recetaId: String): Flow<Receta?> {
+    fun observarMisRecetas(idUsuario: Int): Flow<List<Receta>> =
+        observarTodasLasRecetas(idUsuario).map { lista ->
+            lista.filter { it.idAutor == idUsuario && !it.esSecreta }
+        }
+
+    fun observarRecetasSecretas(idUsuario: Int): Flow<List<Receta>> =
+        observarTodasLasRecetas(idUsuario).map { lista ->
+            lista.filter { it.idAutor == idUsuario && it.esSecreta }
+        }
+
+    fun observarReceta(recetaId: String, idUsuario: Int): Flow<Receta?> {
         val id = recetaId.toIntOrNull() ?: return flowOf(null)
-        return recetaConsultaDao.observarRecetaCompleta(id)
-            .map { it?.toDomain(appContext) }
+        return combine(
+            recetaConsultaDao.observarRecetaCompleta(id),
+            calificacionDao.observarResumen(id),
+            guardadosDao.observarEsGuardada(idUsuario, id)
+        ) { completa, resumen, guardada ->
+            completa?.toDomain(appContext, resumen, guardada)
+        }
     }
 
-    fun observarPromedioCalificacion(recetaId: String): Flow<Float?> {
-        val id = recetaId.toLongOrNull() ?: return flowOf(null)
-        return database.calificacionDao().observarPromedio(id)
+    fun observarMiCalificacion(idUsuario: Int, recetaId: String): Flow<Int?> {
+        val id = recetaId.toIntOrNull() ?: return flowOf(null)
+        return calificacionDao.observarMiCalificacion(idUsuario, id)
     }
 
-    fun cargarRecetas(pestana: String, nombreUsuario: String) {
+    fun cargarRecetas(pestana: String, idUsuario: Int) {
         pestanaActual = pestana
-        nombreUsuarioActual = nombreUsuario
+        idUsuarioActual = idUsuario
         textoBusqueda = ""
         observadorRecetas?.cancel()
         observadorRecetas = viewModelScope.launch {
-            observarRecetasCompletas().collect { recetas ->
-                todasLasRecetas = recetas.map { it.toDomain(appContext) }
+            observarTodasLasRecetas(idUsuario).collect { recetas ->
+                todasLasRecetas = recetas
                 actualizarListaVisible()
             }
         }
@@ -113,25 +144,37 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
         actualizarListaVisible()
     }
 
-    fun cambiarEstadoGuardado(recetaSeleccionada: Receta) {
-        guardadoGlobalDeRecetas(recetaSeleccionada.nombre)
-        todasLasRecetas = todasLasRecetas.map { receta ->
-            if (receta.nombre == recetaSeleccionada.nombre) {
-                receta.copy(esGuardada = !receta.esGuardada)
+    // Escribe en Room; el Flow se encarga de refrescar las listas y el detalle
+    fun cambiarEstadoGuardado(idUsuario: Int, receta: Receta) {
+        val idReceta = receta.id.toIntOrNull() ?: return
+        viewModelScope.launch {
+            val guardadoId = guardadosDao.obtenerIdRecetaGuardada(idUsuario, idReceta)
+            if (guardadoId != null) {
+                guardadosDao.eliminarPorUsuarioYReceta(idUsuario, idReceta)
             } else {
-                receta
+                guardadosDao.agregarRecetaGuardada(
+                    RecetaGuardadaEntity(idUsuario = idUsuario, idReceta = idReceta)
+                )
             }
         }
-        actualizarListaVisible()
+    }
+
+    fun calificar(idUsuario: Int, receta: Receta, puntuacion: Int) {
+        val idReceta = receta.id.toIntOrNull() ?: return
+        viewModelScope.launch {
+            calificacionDao.calificar(
+                CalificacionEntity(idUsuario = idUsuario, idReceta = idReceta, puntuacion = puntuacion)
+            )
+        }
     }
 
     private fun actualizarListaVisible() {
         listaBasePorPestaña = when (pestanaActual) {
             "Inicio" -> todasLasRecetas.filter {
-                it.nombreAutor == nombreUsuarioActual && !it.esSecreta
+                it.idAutor == idUsuarioActual && !it.esSecreta
             }
             "Explorar" -> todasLasRecetas.filter {
-                it.esPublica && it.nombreAutor != nombreUsuarioActual
+                it.esPublica && it.idAutor != idUsuarioActual
             }
             "Guardadas" -> todasLasRecetas.filter { it.esGuardada }
             else -> emptyList()

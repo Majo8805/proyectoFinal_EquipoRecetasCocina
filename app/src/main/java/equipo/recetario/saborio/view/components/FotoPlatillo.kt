@@ -49,13 +49,26 @@ fun FotoPlatillo(
         value = fotoUri?.let { uriTexto ->
             withContext(Dispatchers.IO) {
                 try {
-                    val imagen = context.contentResolver.openInputStream(Uri.parse(uriTexto))
-                        ?.use { stream -> BitmapFactory.decodeStream(stream) }
+                    val uri = Uri.parse(uriTexto)
+                    val medidas = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, medidas)
+                    }
+                    val ladoMayor = maxOf(medidas.outWidth, medidas.outHeight)
+                    var reduccion = 1
+                    while (ladoMayor / reduccion > 1600) reduccion *= 2
+                    val opciones = BitmapFactory.Options().apply { inSampleSize = reduccion }
+                    val imagen = context.contentResolver.openInputStream(uri)
+                        ?.use { BitmapFactory.decodeStream(it, null, opciones) }
                         ?.asImageBitmap()
                     FotoCargada(imagen, imagen == null)
                 } catch (_: IOException) {
                     FotoCargada(null, true)
                 } catch (_: SecurityException) {
+                    FotoCargada(null, true)
+                } catch (_: IllegalArgumentException) {
+                    FotoCargada(null, true)
+                } catch (_: OutOfMemoryError) {
                     FotoCargada(null, true)
                 }
             }

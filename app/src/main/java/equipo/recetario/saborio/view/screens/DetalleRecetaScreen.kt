@@ -58,6 +58,7 @@ import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.view.components.BarraSuperiorDetalle
 import equipo.recetario.saborio.view.components.EtiquetaEstrellas
 import equipo.recetario.saborio.view.components.EtiquetaTag
+import equipo.recetario.saborio.view.components.ImagenReceta
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 import java.util.Locale
 
@@ -70,16 +71,12 @@ fun detalleRecetaScreen(
     onEditarClick: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {}
 ) {
-    val promedioCalificacion by viewModel
-        .observarPromedioCalificacion(receta.id)
-        .collectAsState(initial = null)
-    val recetaActual = promedioCalificacion?.let {
-        receta.copy(calificacion = it.toDouble())
-    } ?: receta
-
-    var guardada by remember {
-        mutableStateOf(recetaActual.esGuardada)
-    }
+    val idUsuario = usuario.id.toIntOrNull() ?: 0
+    val recetaActual = receta
+    val guardada = recetaActual.esGuardada
+    val miCalificacion by remember(receta.id, idUsuario) {
+        viewModel.observarMiCalificacion(idUsuario, receta.id)
+    }.collectAsState(initial = null)
 
     LazyColumn(
         modifier = Modifier
@@ -114,8 +111,7 @@ fun detalleRecetaScreen(
                         if (esPropia) {
                             onEditarClick(receta.id)
                         } else {
-                            viewModel.cambiarEstadoGuardado(recetaActual)
-                            guardada = !guardada
+                            viewModel.cambiarEstadoGuardado(idUsuario, recetaActual)
                         }
                     }
                 )
@@ -159,7 +155,11 @@ fun detalleRecetaScreen(
                 if (esPropia) {
                     seccionCalificacionPropia(recetaActual)
                 } else {
-                    seccionCalificacion(recetaActual)
+                    seccionCalificacion(
+                        receta = recetaActual,
+                        miCalificacion = miCalificacion ?: 0,
+                        onCalificar = { puntos -> viewModel.calificar(idUsuario, recetaActual, puntos) }
+                    )
                 }
 
                 Spacer(
@@ -172,12 +172,10 @@ fun detalleRecetaScreen(
 
 @Composable
 fun seccionCalificacion(
-    receta: Receta
+    receta: Receta,
+    miCalificacion: Int,
+    onCalificar: (Int) -> Unit
 ) {
-
-    val estrellas = remember {
-        mutableIntStateOf(0)
-    }
 
     Column(
         modifier = Modifier
@@ -230,10 +228,8 @@ fun seccionCalificacion(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     repeat(5) { index ->
                         Text(
-                            text = if (index < estrellas.intValue) "★" else "☆",
-                            modifier = Modifier.clickable {
-                                estrellas.intValue = index + 1
-                            },
+                            text = if (index < miCalificacion) "★" else "☆",
+                            modifier = Modifier.clickable { onCalificar(index + 1) },
                             fontSize = 30.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -600,10 +596,8 @@ fun heroReceta(
 
     Box {
 
-        Image(
-            painter = painterResource(receta.fotografia),
-            contentDescription = receta.nombre,
-            contentScale = ContentScale.Crop,
+        ImagenReceta(
+            receta = receta,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(280.dp)

@@ -17,7 +17,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import equipo.recetario.saborio.model.data.getRecetasSecretas
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.view.screens.EditarPerfilScreen
 import equipo.recetario.saborio.view.screens.PantallaAgregarEditarReceta
@@ -46,7 +45,7 @@ fun AppNavHost(
     }
 
     val navController = rememberNavController()
-    var usuarioActual by remember { mutableStateOf(usuario) }
+    var usuarioActual by remember { mutableStateOf(usuarioViewModel.usuarioActivo ?: usuario) }
 
     val destinoInicial = remember<Any> {
         if (usuarioViewModel.usuarioActivo != null) VerMisRecetas else VerLogin
@@ -113,9 +112,10 @@ fun AppNavHost(
 
             val ruta = backStackEntry.toRoute<VerDetalleReceta>()
             val recetasViewModel: RecetasViewModel = viewModel()
-            val receta by recetasViewModel
-                .observarRecetaCompleta(ruta.recetaId)
-                .collectAsState(initial = null)
+            val idUsuario = usuarioActual.id.toIntOrNull() ?: 0
+            val receta by remember(ruta.recetaId, idUsuario) {
+                recetasViewModel.observarReceta(ruta.recetaId, idUsuario)
+            }.collectAsState(initial = null)
 
             val recetaCargada = receta
             if (recetaCargada == null) {
@@ -132,7 +132,7 @@ fun AppNavHost(
                 detalleRecetaScreen(
                     usuario = usuarioActual,
                     receta = recetaCargada,
-                    esPropia = ruta.esPropia,
+                    esPropia = recetaCargada.idAutor == idUsuario,
                     viewModel = recetasViewModel,
                     onEditarClick = { recetaId ->
                         navController.navigate(VerAgregarEditarReceta(recetaId = recetaId, esEdicion = true))
@@ -175,19 +175,28 @@ fun AppNavHost(
         composable<VerEditarPerfil> {
             EditarPerfilScreen(
                 usuarioActual,
-                onGuardarClick = { navController.popBackStack() },
-                onCancelarClick = { navController.popBackStack() })
+                onGuardarClick = { actualizado ->
+                    usuarioViewModel.actualizarUsuario(actualizado) { exito ->
+                        if (exito) {
+                            usuarioActual = actualizado
+                            navController.popBackStack()
+                        }
+                    }
+                },
+                onCancelarClick = { navController.popBackStack() }
+            )
         }
         composable<VerRecetasSecretas> {
+            val recetasViewModel: RecetasViewModel = viewModel()
+            val idUsuario = usuarioActual.id.toIntOrNull() ?: 0
+            val secretas by remember(idUsuario) {
+                recetasViewModel.observarRecetasSecretas(idUsuario)
+            }.collectAsState(initial = emptyList())
+
             RecetasSecretasScreen(
-                recetas = getRecetasSecretas(usuarioActual.nombre),
+                recetas = secretas,
                 onRecetaClick = { receta ->
-                    navController.navigate(
-                        VerDetalleReceta(
-                            receta.id,
-                            false
-                        )
-                    )
+                    navController.navigate(VerDetalleReceta(receta.id, false))
                 },
                 onVolverClick = { navController.popBackStack() })
         }

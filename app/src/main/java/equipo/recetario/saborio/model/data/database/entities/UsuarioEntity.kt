@@ -17,7 +17,7 @@ data class UsuarioEntity(
     @ColumnInfo(name = "nombreUsuario")
     val nombre: String,
 
-    @ColumnInfo(name = "correoUsuario")
+    @ColumnInfo(name = "correoUsuario", collate = ColumnInfo.NOCASE)
     val correo: String,
 
     @ColumnInfo(name = "fechaNacimientoUsuario")

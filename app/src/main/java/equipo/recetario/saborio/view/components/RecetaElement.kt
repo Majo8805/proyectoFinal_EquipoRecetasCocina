@@ -69,9 +69,8 @@ fun RecetaElement(
             modifier = Modifier.padding(all = 12.dp)
         ) {
             Box() {
-                Image(painter = painterResource(id = receta.fotografia),
-                    contentDescription = receta.nombre + "image",
-                    contentScale = ContentScale.Crop,
+                ImagenReceta(
+                    receta = receta,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp)

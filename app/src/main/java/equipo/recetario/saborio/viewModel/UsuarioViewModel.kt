@@ -9,10 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.SaborioApplication
-import equipo.recetario.saborio.model.data.agregarUsuario
-import equipo.recetario.saborio.model.data.autenticarUsuario
 import equipo.recetario.saborio.model.data.correoTieneFormatoValido
-import equipo.recetario.saborio.model.data.existeCorreo
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.mappers.toDomain
 import equipo.recetario.saborio.model.data.database.mappers.toEntity
@@ -95,9 +92,27 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         nombre = valor
     }
 
+    private var correoYaRegistrado by mutableStateOf(false)
+    private var jobVerificarCorreo: Job? = null
+
     fun actualizarCorreo(valor: String) {
         correo = valor
+        verificarCorreoEnRoom(valor)
     }
+
+    private fun verificarCorreoEnRoom(valor: String) {
+        jobVerificarCorreo?.cancel()
+        val limpio = valor.trim()
+        if (limpio.isBlank()) {
+            correoYaRegistrado = false
+            return
+        }
+        jobVerificarCorreo = viewModelScope.launch {
+            correoYaRegistrado = usuarioDao.contarPorCorreo(limpio) > 0
+        }
+    }
+
+    fun correoDisponible(): Boolean = !correoYaRegistrado
 
     fun actualizarFecha(valor: String) {
         fechaNacimiento = valor
@@ -119,10 +134,6 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         return correoTieneFormatoValido(valor)
     }
 
-    fun correoDisponible(): Boolean {
-        return !existeCorreo(correo.trim())
-    }
-
     fun passwordsCoinciden(): Boolean {
         return password == confirmarPassword
     }
@@ -139,10 +150,6 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         }
 
         return fecha.isBefore(LocalDate.now())
-    }
-
-    fun autenticar(correo: String, password: String): Usuario? {
-        return autenticarUsuario(correo, password)
     }
 
     fun formularioValido(): Boolean {

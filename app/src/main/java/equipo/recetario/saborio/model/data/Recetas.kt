@@ -364,27 +364,6 @@ var listaRecetas = listOf(
     )
 )
 
-fun getMisRecetas(miNombre: String): List<Receta> {
-    return listaRecetas.filter { it.nombreAutor == miNombre && !it.esSecreta}
-}
-
-fun getRecetasSecretas(miNombre: String): List<Receta>{
-    return listaRecetas.filter { it.nombreAutor == miNombre && it.esSecreta}
-}
-
-fun getRecetasExplorar(miNombre: String): List<Receta> {
-    return listaRecetas.filter { it.esPublica && it.nombreAutor != miNombre }
-}
-
-fun getRecetasGuardadas(): List<Receta> {
-    return listaRecetas.filter { it.esGuardada }
-}
-
-fun buscarPorNombre(listaActual: List<Receta>, query: String): List<Receta> {
-    if (query.isBlank()) return listaActual
-    return listaActual.filter { it.nombre.contains(query, ignoreCase = true) }
-}
-
 fun filtrarPorEtiqueta(listaActual: List<Receta>, etiquetaSeleccionada: String): List<Receta> {
     if (etiquetaSeleccionada.equals("Todas", ignoreCase = true)) {
         return listaActual
@@ -404,15 +383,5 @@ fun filtrarPorEtiqueta(listaActual: List<Receta>, etiquetaSeleccionada: String):
 
     return listaActual.filter { receta ->
         receta.etiquetas.any { it.equals(etiquetaSeleccionada, ignoreCase = true) }
-    }
-}
-
-fun guardadoGlobalDeRecetas(nombreReceta: String) {
-    listaRecetas = listaRecetas.map { receta ->
-        if (receta.nombre == nombreReceta) {
-            receta.copy(esGuardada = !receta.esGuardada)
-        } else {
-            receta
-        }
     }
 }

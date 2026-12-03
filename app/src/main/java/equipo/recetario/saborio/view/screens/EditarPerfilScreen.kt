@@ -34,7 +34,7 @@ import equipo.recetario.saborio.ui.theme.SaborioTheme
 @Composable
 fun EditarPerfilScreen(
     usuario: Usuario,
-    onGuardarClick: () -> Unit,
+    onGuardarClick: (Usuario) -> Unit,
     onCancelarClick: () -> Unit
 ) {
     var nombre by remember { mutableStateOf(usuario.nombre) }
@@ -84,7 +84,19 @@ fun EditarPerfilScreen(
             modifier = Modifier.fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onGuardarClick) { Text("Guardar") }
+            Button(
+                enabled = nombre.isNotBlank(),
+                onClick = {
+                    onGuardarClick(
+                        usuario.copy(
+                            nombre = nombre.trim(),
+                            descripcionUsuario = descripcion.trim(),
+                            fechaNacimiento = fechaNacimiento.trim(),
+                            genero = genero.trim()
+                        )
+                    )
+                }
+            ) { Text("Guardar") }
             OutlinedButton(onClick = onCancelarClick) { Text("Cancelar") }
           }
         }

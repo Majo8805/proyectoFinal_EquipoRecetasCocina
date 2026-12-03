@@ -19,4 +19,7 @@ interface UsuarioDao {
 
     @Query("SELECT * FROM Usuarios WHERE idUsuario = :id LIMIT 1")
     suspend fun obtenerPorId(id: Int): UsuarioEntity?
+
+    @Query("SELECT COUNT(*) FROM Usuarios WHERE correoUsuario = :correo")
+    suspend fun contarPorCorreo(correo: String): Int
 }

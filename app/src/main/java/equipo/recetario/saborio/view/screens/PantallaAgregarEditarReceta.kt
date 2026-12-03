@@ -1,6 +1,7 @@
 package equipo.recetario.saborio.view.screens
 
 import android.content.Intent
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,12 @@ import equipo.recetario.saborio.view.components.InformacionBasicaReceta
 import equipo.recetario.saborio.view.components.ListaIngredientes
 import equipo.recetario.saborio.view.components.PasosPreparacion
 import equipo.recetario.saborio.viewModel.AgregarEditarRecetaViewModel
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PantallaAgregarEditarReceta(
@@ -55,18 +63,22 @@ fun PantallaAgregarEditarReceta(
     val fotoDrawableRes = viewModel.fotoDrawableRes
     val fotoUri = viewModel.fotoUri
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val selectorFoto = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-                viewModel.actualizarFotoSeleccionada(uri.toString())
-            } catch (_: SecurityException) {
-                viewModel.mostrarErrorFoto("No se pudo acceder a la foto seleccionada")
+            scope.launch {
+                try {
+                    val uriFoto = withContext(Dispatchers.IO) {
+                        obtenerUriPersistente(context, uri)
+                    }
+                    viewModel.actualizarFotoSeleccionada(uriFoto)
+                } catch (_: IOException) {
+                    viewModel.mostrarErrorFoto("No se pudo guardar la foto seleccionada")
+                } catch (_: SecurityException) {
+                    viewModel.mostrarErrorFoto("No se pudo acceder a la foto seleccionada")
+                }
             }
         }
     }
@@ -254,8 +266,8 @@ fun PantallaAgregarEditarReceta(
                 // 9. BOTÓN DE GUARDAR Y DESCARTAR CAMBIOS
                 AccionesGuardado(
                     onGuardarClick = {
-                        if (viewModel.validarFormularioCompleto()) {
-                            onGuardarExitoso()
+                        viewModel.guardarReceta(usuario.id.toIntOrNull() ?: 0) { exito ->
+                            if (exito) onGuardarExitoso()
                         }
                     },
                     onDescartarClick = {
@@ -266,6 +278,43 @@ fun PantallaAgregarEditarReceta(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+}
+
+private fun obtenerUriPersistente(context: Context, uri: Uri): String {
+    try {
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+        return uri.toString()
+    } catch (_: SecurityException) {
+        return copiarFotoAlAlmacenamientoPrivado(context, uri)
+    } catch (_: IllegalArgumentException) {
+        return copiarFotoAlAlmacenamientoPrivado(context, uri)
+    }
+}
+
+private fun copiarFotoAlAlmacenamientoPrivado(context: Context, uri: Uri): String {
+    val directorio = File(context.filesDir, "fotos_recetas")
+    if (!directorio.exists() && !directorio.mkdirs()) {
+        throw IOException("No se pudo crear el directorio de fotos")
+    }
+
+    val archivo = File(directorio, "${UUID.randomUUID()}.img")
+    try {
+        val entrada = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("No se pudo abrir la imagen seleccionada")
+        entrada.use { input ->
+            archivo.outputStream().use { output -> input.copyTo(output) }
+        }
+        return Uri.fromFile(archivo).toString()
+    } catch (error: IOException) {
+        archivo.delete()
+        throw error
+    } catch (error: SecurityException) {
+        archivo.delete()
+        throw error
     }
 }
 

@@ -15,5 +15,7 @@ data class Receta (
     val nombreAutor: String?,
     val calificacion: Double,
     val esGuardada: Boolean,
-    val cantidadCalificaciones: Int
+    val cantidadCalificaciones: Int,
+    val idAutor: Int = 0,
+    val fotoUri: String? = null
 )
