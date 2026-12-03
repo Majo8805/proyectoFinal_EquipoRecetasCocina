@@ -20,6 +20,7 @@ import java.time.format.DateTimeParseException
 import java.time.format.ResolverStyle
 import java.util.UUID
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +33,14 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
     private val usuarioDao = app.database.usuarioDao()
     private val guardadosDao = app.database.guardadosDao()
     private val sesionPreferences = app.sesionPreferences
+
+    val modoOscuro: Flow<Boolean?> = sesionPreferences.modoOscuro
+
+    fun cambiarModoOscuro(activo: Boolean) {
+        viewModelScope.launch {
+            sesionPreferences.guardarModoOscuro(activo)
+        }
+    }
 
     var usuarioActivo by mutableStateOf<Usuario?>(null)
         private set
