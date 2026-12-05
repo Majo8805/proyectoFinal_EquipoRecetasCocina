@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "723402636394",
+    "project_id": "saborioapp",
+    "storage_bucket": "saborioapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:723402636394:android:81956f52449b118d62de13",
+        "android_client_info": {
+          "package_name": "equipo.recetario.saborio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDX_YhIWKNO1hTG4viGxTAd1lPE1XMCm0k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
