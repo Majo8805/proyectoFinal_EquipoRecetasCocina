@@ -23,4 +23,8 @@ class UsuariosRemoteDataSource {
 
     suspend fun obtener(uid: String): PerfilRemoto? =
         coleccion.document(uid).get().await().toObject(PerfilRemoto::class.java)
+
+    fun guardarEnSegundoPlano(uid: String, perfil: PerfilRemoto) {
+        coleccion.document(uid).set(perfil)
+    }
 }

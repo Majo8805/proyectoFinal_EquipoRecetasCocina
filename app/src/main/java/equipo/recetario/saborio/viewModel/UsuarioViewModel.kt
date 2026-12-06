@@ -317,7 +317,10 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val uid = checkNotNull(authRepository.usuarioActual?.uid) { "Sin sesión de Firebase" }
                 val entity = usuarioActualizado.toEntity(getApplication(), uid)
-                usuariosRemoto.guardar(
+
+                usuarioDao.actualizarUsuario(entity)
+                usuarioActivo = usuarioActualizado
+                usuariosRemoto.guardarEnSegundoPlano(
                     uid,
                     PerfilRemoto(
                         nombre = entity.nombre,
@@ -328,8 +331,6 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                         descripcionUsuario = entity.descripcionUsuario
                     )
                 )
-                usuarioDao.actualizarUsuario(entity)
-                usuarioActivo = usuarioActualizado
                 onResultado(true)
             } catch (_: Exception) {
                 onResultado(false)
