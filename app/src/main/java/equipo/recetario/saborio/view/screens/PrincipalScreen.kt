@@ -20,7 +20,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Epilogue
@@ -128,8 +127,8 @@ fun PrincipalScreen(
 }
 }
 
-@Composable
-@Preview(showBackground = true)
-fun PrincipalScreenPreview() {
-    PrincipalScreen(usuarioMuestra, "Inicio", {}, {}, {}, {}, {}, {})
-}
+//@Composable
+//@Preview(showBackground = true)
+//fun PrincipalScreenPreview() {
+//    PrincipalScreen(usuarioMuestra, "Inicio", {}, {}, {}, {}, {}, {})
+//}

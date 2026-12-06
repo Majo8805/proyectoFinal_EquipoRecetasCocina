@@ -72,7 +72,6 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import java.util.concurrent.Executor
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.DarkBackground
@@ -933,21 +932,21 @@ fun PreviewRecetasSecretasScreen() {
     }
 }
 
-@Preview(showBackground = true, heightDp = 1350)
-@Composable
-fun PreviewPerfilScreen() {
-    SaborioTheme {
-        PerfilScreen(usuarioMuestra, {}, {}, {}, {}, {}, {}, {})
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun PreviewEncabezadoPerfil() {
-    SaborioTheme {
-        EncabezadoPerfil(usuarioMuestra)
-    }
-}
+//@Preview(showBackground = true, heightDp = 1350)
+//@Composable
+//fun PreviewPerfilScreen() {
+//    SaborioTheme {
+//        PerfilScreen(usuarioMuestra, {}, {}, {}, {}, {}, {}, {})
+//    }
+//}
+//
+//@Preview(showBackground = true)
+//@Composable
+//fun PreviewEncabezadoPerfil() {
+//    SaborioTheme {
+//        EncabezadoPerfil(usuarioMuestra)
+//    }
+//}
 
 @Preview(showBackground = true)
 @Composable

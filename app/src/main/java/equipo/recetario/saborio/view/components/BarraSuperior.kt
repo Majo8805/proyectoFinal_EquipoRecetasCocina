@@ -23,7 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.Orange
@@ -74,8 +73,8 @@ fun BarraSuperior(usuario: Usuario, onNavigateToPerfil: () -> Unit) {
     }
 }
 
-@Composable
-@Preview(showBackground = true)
-fun BarraSuperiorPreview() {
-    BarraSuperior(usuarioMuestra, {})
-}
+//@Composable
+//@Preview(showBackground = true)
+//fun BarraSuperiorPreview() {
+//    BarraSuperior(usuarioMuestra, {})
+//}

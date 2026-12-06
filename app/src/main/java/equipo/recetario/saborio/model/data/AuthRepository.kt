@@ -1,6 +1,5 @@
 package equipo.recetario.saborio.model.data
 
-import com.google.firebase.Firebase
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -8,13 +7,13 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
+import com.google.firebase.auth.FirebaseAuth
 
 class AuthRepository {
 
-    private val auth = Firebase.auth
+    private val auth = FirebaseAuth.getInstance()
 
     val usuarioActual: FirebaseUser? get() = auth.currentUser
 
@@ -35,8 +34,6 @@ class AuthRepository {
             auth.sendPasswordResetEmail(correo.trim()).await()
             Unit
         }
-
-    fun cerrarSesion() = auth.signOut()
 
     private suspend fun <T> llamar(bloque: suspend () -> T): Result<T> =
         try {

@@ -9,7 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.SaborioApplication
-import equipo.recetario.saborio.model.data.correoTieneFormatoValido
+import equipo.recetario.saborio.utilities.correoTieneFormatoValido
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.mappers.toDomain
 import equipo.recetario.saborio.model.data.database.mappers.toEntity
@@ -32,6 +32,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import equipo.recetario.saborio.model.data.AuthRepository
+import equipo.recetario.saborio.model.data.PerfilRemoto
+import equipo.recetario.saborio.model.data.UsuariosRemoteDataSource
+import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UsuarioViewModel(application: Application) : AndroidViewModel(application) {
@@ -40,6 +45,8 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
     private val usuarioDao = app.database.usuarioDao()
     private val guardadosDao = app.database.guardadosDao()
     private val sesionPreferences = app.sesionPreferences
+    private val authRepository = AuthRepository()
+    private val usuariosRemoto = UsuariosRemoteDataSource()
 
     val modoOscuro: Flow<Boolean?> = sesionPreferences.modoOscuro
 
@@ -108,18 +115,18 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 val idGuardado = sesionPreferences.idUsuarioActivo.first()
-                if (idGuardado != null) {
+                if (idGuardado != null && authRepository.usuarioActual != null) {
                     val entity = usuarioDao.obtenerPorId(idGuardado)
                     if (entity != null) {
                         usuarioActivo = entity.toDomain(getApplication())
                         observarRecetasGuardadas(entity.id)
                     } else {
-                        // El usuario ya no existe en Room: limpiamos la sesión
                         sesionPreferences.cerrarSesion()
                     }
+                } else if (idGuardado != null) {
+                    sesionPreferences.cerrarSesion()
                 }
             } catch (_: Exception) {
-                // Si algo falla, simplemente se muestra el login
             } finally {
                 sesionCargada = true
             }
@@ -149,23 +156,10 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private var correoYaRegistrado by mutableStateOf(false)
-    private var jobVerificarCorreo: Job? = null
 
     fun actualizarCorreo(valor: String) {
         correo = valor
-        verificarCorreoEnRoom(valor)
-    }
-
-    private fun verificarCorreoEnRoom(valor: String) {
-        jobVerificarCorreo?.cancel()
-        val limpio = valor.trim()
-        if (limpio.isBlank()) {
-            correoYaRegistrado = false
-            return
-        }
-        jobVerificarCorreo = viewModelScope.launch {
-            correoYaRegistrado = usuarioDao.contarPorCorreo(limpio) > 0
-        }
+        correoYaRegistrado = false
     }
 
     fun correoDisponible(): Boolean = !correoYaRegistrado
@@ -218,22 +212,51 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                 && correoDisponible()
     }
 
+    private suspend fun entrarComoUsuario(uid: String, correoAuth: String): Usuario {
+        val perfil = usuariosRemoto.obtener(uid) ?: PerfilRemoto(
+            nombre = correoAuth.substringBefore("@"),
+            correo = correoAuth,
+            fechaNacimiento = "01/01/2000",
+            genero = "Prefiero no decirlo"
+        ).also { usuariosRemoto.guardar(uid, it) }
+
+        val existente = usuarioDao.obtenerPorUid(uid)
+        val entity = UsuarioEntity(
+            id = existente?.id ?: 0,
+            uidFirebase = uid,
+            nombre = perfil.nombre,
+            correo = perfil.correo,
+            fechaNacimiento = perfil.fechaNacimiento,
+            genero = perfil.genero,
+            fotoPerfil = perfil.fotoPerfil,
+            descripcionUsuario = perfil.descripcionUsuario
+        )
+        val idLocal = if (existente != null) {
+            usuarioDao.actualizarUsuario(entity)
+            existente.id
+        } else {
+            usuarioDao.registrarUsuario(entity).toInt()
+        }
+
+        val domain = entity.copy(id = idLocal).toDomain(getApplication())
+        usuarioActivo = domain
+        observarRecetasGuardadas(idLocal)
+        sesionPreferences.guardarSesion(idLocal)
+        return domain
+    }
+
     fun login(correoInput: String, passwordInput: String, onResultado: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
-            try {
-                val entity = usuarioDao.login(correoInput, passwordInput)
-                if (entity != null) {
-                    val domainUser = entity.toDomain(getApplication())
-                    usuarioActivo = domainUser
-                    observarRecetasGuardadas(entity.id)
-                    sesionPreferences.guardarSesion(entity.id)
-                    onResultado(true, null)
-                } else {
-                    onResultado(false, "Correo o contraseña incorrectos.")
+            authRepository.iniciarSesion(correoInput, passwordInput)
+                .onSuccess { user ->
+                    try {
+                        entrarComoUsuario(user.uid, user.email ?: correoInput.trim())
+                        onResultado(true, null)
+                    } catch (e: Exception) {
+                        onResultado(false, e.message ?: "Error al cargar tu perfil.")
+                    }
                 }
-            } catch (e: Exception) {
-                onResultado(false, e.message ?: "Error al iniciar sesión.")
-            }
+                .onFailure { onResultado(false, it.message) }
         }
     }
 
@@ -244,34 +267,27 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         }
 
         viewModelScope.launch {
-            try {
-                val nuevoUsuarioDomain = Usuario(
-                    id = "0",
-                    nombre = nombre.trim(),
-                    correo = correo.trim(),
-                    fechaNacimiento = fechaNacimiento,
-                    genero = genero,
-                    password = password,
-                    fotoPerfil = R.drawable.avatar_default,
-                    descripcionUsuario = "Hola! Estoy usando Saborío!",
-                )
-                val entity = nuevoUsuarioDomain.toEntity(getApplication())
-                val idGenerado = usuarioDao.registrarUsuario(entity)
-
-                if (idGenerado > 0) {
-                    val usuarioGuardado = nuevoUsuarioDomain.copy(id = idGenerado.toString())
-                    usuarioActivo = usuarioGuardado
-                    observarRecetasGuardadas(idGenerado.toInt())
-                    sesionPreferences.guardarSesion(idGenerado.toInt())
-                    onResultado(true, null)
-                } else {
-                    onResultado(false, "Error al registrar el usuario.")
+            authRepository.registrar(correo, password)
+                .onSuccess { user ->
+                    try {
+                        val perfil = PerfilRemoto(
+                            nombre = nombre.trim(),
+                            correo = correo.trim(),
+                            fechaNacimiento = fechaNacimiento,
+                            genero = genero,
+                            fotoPerfil = "avatar_default"
+                        )
+                        usuariosRemoto.guardar(user.uid, perfil)
+                        entrarComoUsuario(user.uid, perfil.correo)
+                        onResultado(true, null)
+                    } catch (e: Exception) {
+                        onResultado(false, e.message ?: "No se pudo guardar tu perfil.")
+                    }
                 }
-            } catch (_: SQLiteConstraintException) {
-                onResultado(false, "El correo electrónico ya está registrado.")
-            } catch (e: Exception) {
-                onResultado(false, e.message ?: "Error inesperado al registrar.")
-            }
+                .onFailure { error ->
+                    if (error.cause is FirebaseAuthUserCollisionException) correoYaRegistrado = true
+                    onResultado(false, error.message)
+                }
         }
     }
 
@@ -281,7 +297,8 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                 val id = sesionPreferences.idUsuarioBiometrico().first()
                 val entity = id?.let { usuarioDao.obtenerPorId(it) }
 
-                if (entity != null) {
+                // La huella solo reabre la sesión si Firebase sigue autenticado con ese mismo usuario
+                if (entity != null && authRepository.usuarioActual?.uid == entity.uidFirebase) {
                     usuarioActivo = entity.toDomain(getApplication())
                     observarRecetasGuardadas(entity.id)
                     sesionPreferences.guardarSesion(entity.id)
@@ -298,13 +315,33 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
     fun actualizarUsuario(usuarioActualizado: Usuario, onResultado: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             try {
-                val entity = usuarioActualizado.toEntity(getApplication())
+                val uid = checkNotNull(authRepository.usuarioActual?.uid) { "Sin sesión de Firebase" }
+                val entity = usuarioActualizado.toEntity(getApplication(), uid)
+                usuariosRemoto.guardar(
+                    uid,
+                    PerfilRemoto(
+                        nombre = entity.nombre,
+                        correo = entity.correo,
+                        fechaNacimiento = entity.fechaNacimiento,
+                        genero = entity.genero,
+                        fotoPerfil = entity.fotoPerfil,
+                        descripcionUsuario = entity.descripcionUsuario
+                    )
+                )
                 usuarioDao.actualizarUsuario(entity)
                 usuarioActivo = usuarioActualizado
                 onResultado(true)
             } catch (_: Exception) {
                 onResultado(false)
             }
+        }
+    }
+
+    fun enviarCorreoRestablecer(correoInput: String, onResultado: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            authRepository.restablecerContrasena(correoInput)
+                .onSuccess { onResultado(true, null) }
+                .onFailure { onResultado(false, it.message) }
         }
     }
 

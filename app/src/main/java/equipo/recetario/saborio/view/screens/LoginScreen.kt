@@ -68,6 +68,8 @@ import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.view.components.selectorAutenticacion
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
 import java.util.concurrent.Executor
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 @Composable
 fun LoginScreen(
@@ -299,6 +301,52 @@ private fun tarjetaLogin(
     onLoginClick: (Usuario) -> Unit
 ) {
     var credencialesIncorrectas by remember { mutableStateOf(false) }
+
+    var mostrarRecuperar by remember { mutableStateOf(false) }
+    var correoRecuperar by remember { mutableStateOf("") }
+    var mensajeRecuperar by remember { mutableStateOf<String?>(null) }
+
+    if (mostrarRecuperar) {
+        AlertDialog(
+            onDismissRequest = { mostrarRecuperar = false },
+            title = { Text("Recuperar contraseña") },
+            text = {
+                Column {
+                    Text("Escribe tu correo y te enviaremos un enlace para crear una nueva contraseña.")
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = correoRecuperar,
+                        onValueChange = {
+                            correoRecuperar = it
+                            mensajeRecuperar = null
+                        },
+                        singleLine = true,
+                        label = { Text("Correo electrónico") }
+                    )
+                    mensajeRecuperar?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = viewModel.correoValido(correoRecuperar),
+                    onClick = {
+                        viewModel.enviarCorreoRestablecer(correoRecuperar) { exito, error ->
+                            mensajeRecuperar = if (exito) {
+                                "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña."
+                            } else error
+                        }
+                    }
+                ) { Text("Enviar enlace") }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarRecuperar = false }) { Text("Cerrar") }
+            }
+        )
+    }
+
     val correoValido = viewModel.correoValido(correo)
     val puedeIniciarSesion = correoValido && password.isNotBlank()
 
@@ -355,6 +403,11 @@ private fun tarjetaLogin(
                 )
                 Text(
                     text = "¿Olvidaste tu contraseña?",
+                    modifier = Modifier.clickable {
+                        correoRecuperar = correo
+                        mensajeRecuperar = null
+                        mostrarRecuperar = true
+                    },
                     color = Orange,
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,

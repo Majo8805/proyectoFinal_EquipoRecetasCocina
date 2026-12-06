@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
 
 @Composable
@@ -75,10 +74,8 @@ fun BarraSuperiorDetalle(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun preview(){
-    BarraSuperiorDetalle(usuarioMuestra, {}, {})
-
-
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun preview(){
+//    BarraSuperiorDetalle(usuarioMuestra, {}, {})
+//}

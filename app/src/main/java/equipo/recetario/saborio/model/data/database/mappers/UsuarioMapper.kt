@@ -4,14 +4,14 @@ import android.content.Context
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 import equipo.recetario.saborio.model.domain.Usuario
 
-fun Usuario.toEntity(context: Context): UsuarioEntity {
+fun Usuario.toEntity(context: Context, uidFirebase: String): UsuarioEntity {
     return UsuarioEntity(
         id = id.toIntOrNull() ?: 0,
+        uidFirebase = uidFirebase,
         nombre = nombre,
         correo = correo,
         fechaNacimiento = fechaNacimiento,
         genero = genero,
-        password = password,
         fotoPerfil = context.resources.getResourceEntryName(fotoPerfil),
         descripcionUsuario = descripcionUsuario
     )
@@ -27,7 +27,6 @@ fun UsuarioEntity.toDomain(context: Context): Usuario {
         correo = correo,
         fechaNacimiento = fechaNacimiento,
         genero = genero,
-        password = password,
         fotoPerfil = recursoImagen,
         descripcionUsuario = descripcionUsuario
     )
