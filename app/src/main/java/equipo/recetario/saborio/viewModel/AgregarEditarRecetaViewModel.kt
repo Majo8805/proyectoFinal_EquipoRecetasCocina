@@ -6,15 +6,16 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import equipo.recetario.saborio.model.data.AuthRepository
 import equipo.recetario.saborio.model.data.database.SaborioDatabase
 import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
 import equipo.recetario.saborio.model.data.database.mappers.toDomain
-import equipo.recetario.saborio.model.data.listaRecetas
 import equipo.recetario.saborio.view.components.IngredienteItem
 import kotlinx.coroutines.launch
+import equipo.recetario.saborio.model.data.RecetasRemoteDataSource
+import equipo.recetario.saborio.model.data.RecetasRepository
 
 /**
  * ViewModel que gestiona el estado y realiza las validaciones para la pantalla
@@ -23,7 +24,15 @@ import kotlinx.coroutines.launch
 class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val appContext = application.applicationContext
-    private val recetaDao = SaborioDatabase.getInstance(application).recetaDao()
+    private val database = SaborioDatabase.getInstance(application)
+    private val recetaDao = database.recetaDao()
+    private val authRepository = AuthRepository()
+
+    private val recetasRepository = RecetasRepository(
+        recetaDao = database.recetaDao(),
+        usuarioDao = database.usuarioDao(),
+        remoto = RecetasRemoteDataSource()
+    )
 
     var guardando by mutableStateOf(false)
         private set
@@ -97,6 +106,13 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
         val idInt = id?.toIntOrNull() ?: return
         viewModelScope.launch {
             val completa = recetaDao.obtenerRecetaCompleta(idInt) ?: return@launch
+            val uidActual = authRepository.usuarioActual?.uid
+            if (completa.autor.uidFirebase != uidActual) {
+                errorGeneral = "Solo el autor puede editar esta receta"
+                esEdicion = false
+                return@launch
+            }
+
             val receta = completa.toDomain(appContext)
 
             nombreReceta = receta.nombre
@@ -393,11 +409,15 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
                         unidadMedida = it.unidad
                     )
                 }
-                recetaDao.guardarRecetaCompleta(
+                val uidAutor = authRepository.usuarioActual?.uid
+                    ?: throw IllegalStateException("Sin sesión de Firebase")
+
+                recetasRepository.guardarReceta(
                     receta = receta,
                     ingredientes = ingredientes,
                     pasos = listaPasos.toList(),
-                    etiquetas = etiquetasSeleccionadas.toList()
+                    etiquetas = etiquetasSeleccionadas.toList(),
+                    uidAutor = uidAutor
                 )
                 onResultado(true)
             } catch (_: Exception) {
