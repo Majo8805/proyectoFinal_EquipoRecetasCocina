@@ -21,9 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -237,46 +240,96 @@ fun seccionCalificacion(
     }
 }
 
+private fun normalizarUrl(url: String): String {
+    val urlLimpia = url.trim()
+    return if (!urlLimpia.startsWith("http://") && !urlLimpia.startsWith("https://")) {
+        "https://$urlLimpia"
+    } else {
+        urlLimpia
+    }
+}
+
+private fun obtenerDominioLimpio(url: String): String {
+    return try {
+        val urlLimpia = url.trim()
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .removePrefix("www.")
+        val dominio = urlLimpia.substringBefore("/").substringBefore("?")
+        if (dominio.isNotBlank()) dominio else url
+    } catch (_: Exception) {
+        url
+    }
+}
+
 @Composable
 fun enlaceReceta(
     receta: Receta
 ) {
+    receta.enlaceWeb?.takeIf { it.isNotBlank() }?.let { enlaceRaw ->
+        val uriHandler = LocalUriHandler.current
+        val urlCompleta = normalizarUrl(enlaceRaw)
+        val dominioMostrado = obtenerDominioLimpio(enlaceRaw)
 
-    receta.enlaceWeb?.takeIf { it.isNotBlank() }?.let { enlace ->
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .clip(RoundedCornerShape(16.dp))
+                .clickable {
+                    try {
+                        uriHandler.openUri(urlCompleta)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                },
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
         ) {
-            Image(
-                painter = painterResource(R.drawable.link_24),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                colorFilter = ColorFilter.tint(Orange)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = "Ver receta original en",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = enlace,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = Orange
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Image(
-                painter = painterResource(R.drawable.open_in_new_24),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.link_24),
+                        contentDescription = "Enlace",
+                        modifier = Modifier.size(20.dp),
+                        colorFilter = ColorFilter.tint(Orange)
+                    )
+
+                    Text(
+                        text = "Ver receta original en",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        text = dominioMostrado,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Orange,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Image(
+                    painter = painterResource(R.drawable.open_in_new_24),
+                    contentDescription = "Abrir enlace",
+                    modifier = Modifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(Orange)
+                )
+            }
         }
     }
 }
