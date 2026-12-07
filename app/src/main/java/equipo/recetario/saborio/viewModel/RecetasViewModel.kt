@@ -45,7 +45,8 @@ class RecetasViewModel(context: Context) : ViewModel() {
     private val recetasRepository = RecetasRepository(
         recetaDao = database.recetaDao(),
         usuarioDao = usuarioDao,
-        remoto = RecetasRemoteDataSource()
+        remoto = RecetasRemoteDataSource(),
+        contexto = appContext
     )
 
     init {
@@ -137,6 +138,19 @@ class RecetasViewModel(context: Context) : ViewModel() {
         pestanaActual = pestana
         idUsuarioActual = idUsuario
         textoBusqueda = ""
+        authRepository.usuarioActual?.uid?.let { uid ->
+            viewModelScope.launch {
+                try {
+                    recetasRepository.sincronizarRecetasDelAutorAhora(uid)
+                } catch (e: Exception) {
+                    android.util.Log.e(
+                        "RecetasViewModel",
+                        "Error al restaurar las recetas del usuario",
+                        e
+                    )
+                }
+            }
+        }
         observadorRecetas?.cancel()
         observadorRecetas = viewModelScope.launch {
             observarTodasLasRecetas(idUsuario).collect { recetas ->
@@ -153,13 +167,27 @@ class RecetasViewModel(context: Context) : ViewModel() {
         listenerGuardados?.remove()
         listenerGuardados = interaccionesRemote.escucharGuardados(uidFirebase) { idsGuardados ->
             viewModelScope.launch {
-                guardadosDao.eliminarTodosPorUsuario(idUsuarioLocal)
-                idsGuardados.forEach { idReceta ->
-                    guardadosDao.agregarRecetaGuardada(
-                        RecetaGuardadaEntity(
-                            idUsuario = idUsuarioLocal,
-                            idReceta = idReceta
+                try {
+                    recetasRepository.sincronizarPublicasAhora()
+                    val idsLocalesExistentes = if (idsGuardados.isEmpty()) {
+                        emptyList()
+                    } else {
+                        recetaConsultaDao.obtenerIdsExistentes(idsGuardados.toList())
+                    }
+                    guardadosDao.eliminarTodosPorUsuario(idUsuarioLocal)
+                    idsLocalesExistentes.forEach { idReceta ->
+                        guardadosDao.agregarRecetaGuardada(
+                            RecetaGuardadaEntity(
+                                idUsuario = idUsuarioLocal,
+                                idReceta = idReceta
+                            )
                         )
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e(
+                        "RecetasViewModel",
+                        "Error al sincronizar recetas guardadas",
+                        e
                     )
                 }
             }

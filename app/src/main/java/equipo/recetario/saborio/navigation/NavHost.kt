@@ -22,7 +22,7 @@ fun AppNavHost(
     modoOscuro: Boolean = false,
     onModoOscuroChange: (Boolean) -> Unit = {},
     onLogout: () -> Unit,
-    onActualizarUsuario: (Usuario, (Boolean) -> Unit) -> Unit
+    onActualizarUsuario: (Usuario, (Boolean, String?) -> Unit) -> Unit
 ) {
     val navController = rememberNavController()
     val destinoInicial = if (usuario != null) {
@@ -147,11 +147,12 @@ fun AppNavHost(
             val usuarioActual = usuario ?: return@composable
             EditarPerfilScreen(
                 usuario = usuarioActual,
-                onGuardarClick = { actualizado ->
-                    onActualizarUsuario(actualizado) { exito ->
+                onGuardarClick = { actualizado, resultado ->
+                    onActualizarUsuario(actualizado) { exito, error ->
                         if (exito) {
                             navController.popBackStack()
                         }
+                        resultado(exito, error)
                     }
                 },
                 onCancelarClick = { navController.popBackStack() }

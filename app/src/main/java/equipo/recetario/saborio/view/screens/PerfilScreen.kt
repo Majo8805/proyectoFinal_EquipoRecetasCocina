@@ -124,10 +124,6 @@ fun PerfilScreen(
         if (isPreview || recetasViewModel == null) flowOf(emptyList())
         else recetasViewModel.observarRecetasSecretas(idUsuario)
     }.collectAsState(initial = emptyList())
-    val idsGuardados by remember(idUsuario, isPreview) {
-        if (isPreview || usuarioViewModel == null) flowOf(emptyList())
-        else usuarioViewModel.idsGuardados
-    }.collectAsState(initial = emptyList())
     val actividadMensual by remember(idUsuario, isPreview) {
         if (isPreview || usuarioViewModel == null) flowOf(emptyList())
         else usuarioViewModel.actividadMensual
@@ -215,7 +211,7 @@ fun PerfilScreen(
             )
             TarjetaGraficaDistribucion(
                 recetasPublicas = misRecetas.size,
-                recetasSecretas = misRecetasSecretas.size + idsGuardados.size
+                recetasSecretas = misRecetasSecretas.size
             )
             TituloSeccion("Preferencias de la aplicación")
             TarjetaPreferencias(
@@ -713,8 +709,8 @@ private data class ElementoDistribucion(
 
 @Composable
 fun TarjetaGraficaDistribucion(
-    recetasPublicas: Int = 39,
-    recetasSecretas: Int = 21
+    recetasPublicas: Int = 0,
+    recetasSecretas: Int = 0
 ) {
     Card(
         modifier = Modifier
@@ -759,7 +755,8 @@ fun GraficaDeDonaAnimada(
         ElementoDistribucion("Privadas", privadas, Color(0xFFFF6F43))
     )
 
-    val total = items.sumOf { it.cantidad }.toFloat().coerceAtLeast(1f)
+    val total = items.sumOf { it.cantidad }
+    val totalSeguro = total.coerceAtLeast(1).toFloat()
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -775,7 +772,11 @@ fun GraficaDeDonaAnimada(
                 val grosor = 18.dp.toPx()
 
                 items.forEach { item ->
-                    val barridoTotal = (item.cantidad / total) * 360f
+                    val barridoTotal = if (total > 0) {
+                        (item.cantidad / totalSeguro) * 360f
+                    } else {
+                        0f
+                    }
                     val barridoAnimado = barridoTotal * progreso
 
                     drawArc(
@@ -791,7 +792,7 @@ fun GraficaDeDonaAnimada(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = total.toInt().toString(),
+                    text = total.toString(),
                     fontSize = 24.sp,
                     fontFamily = Epilogue,
                     fontWeight = FontWeight.Bold,
@@ -814,7 +815,11 @@ fun GraficaDeDonaAnimada(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items.forEach { item ->
-                val porcentaje = ((item.cantidad / total) * 100).toInt()
+                val porcentaje = if (total > 0) {
+                    ((item.cantidad / totalSeguro) * 100).toInt()
+                } else {
+                    0
+                }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),

@@ -16,6 +16,7 @@ import equipo.recetario.saborio.view.components.IngredienteItem
 import kotlinx.coroutines.launch
 import equipo.recetario.saborio.model.data.RecetasRemoteDataSource
 import equipo.recetario.saborio.model.data.RecetasRepository
+import equipo.recetario.saborio.utilities.codificarImagenBase64
 
 /**
  * ViewModel que gestiona el estado y realiza las validaciones para la pantalla
@@ -31,7 +32,8 @@ class AgregarEditarRecetaViewModel(context: Context) : ViewModel() {
     private val recetasRepository = RecetasRepository(
         recetaDao = database.recetaDao(),
         usuarioDao = database.usuarioDao(),
-        remoto = RecetasRemoteDataSource()
+        remoto = RecetasRemoteDataSource(),
+        contexto = appContext
     )
 
     var guardando by mutableStateOf(false)
@@ -397,11 +399,12 @@ class AgregarEditarRecetaViewModel(context: Context) : ViewModel() {
         guardando = true
         viewModelScope.launch {
             try {
-                val fotoNombre = fotoUri?.takeIf { it.isNotBlank() }
+                val fotoNombreLocal = fotoUri?.takeIf { it.isNotBlank() }
                     ?: fotoDrawableRes?.let {
                         try { appContext.resources.getResourceEntryName(it) } catch (_: Exception) { null }
                     }
                     ?: "foto_default"
+                val fotoNombre = codificarImagenBase64(appContext, fotoNombreLocal)
 
                 val receta = RecetaEntity(
                     id = if (esEdicion) recetaIdEdicion?.toIntOrNull() ?: 0 else 0,

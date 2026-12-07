@@ -15,4 +15,7 @@ interface RecetaConsultaDao {
     @Transaction
     @Query("SELECT * FROM Recetas WHERE idReceta = :recetaId")
     fun observarRecetaCompleta(recetaId: Int): Flow<RecetaCompleta?>
+
+    @Query("SELECT idReceta FROM Recetas WHERE idReceta IN (:ids)")
+    suspend fun obtenerIdsExistentes(ids: List<Int>): List<Int>
 }

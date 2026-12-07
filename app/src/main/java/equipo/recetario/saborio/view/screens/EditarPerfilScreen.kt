@@ -1,8 +1,7 @@
 package equipo.recetario.saborio.view.screens
 
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
+import java.io.IOException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -22,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -48,18 +48,18 @@ import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.SaborioTheme
 import equipo.recetario.saborio.ui.theme.WhiteText
+import equipo.recetario.saborio.utilities.codificarImagenBase64
 import equipo.recetario.saborio.view.components.FotoPerfilAvatar
-import java.io.File
-import java.io.IOException
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun EditarPerfilScreen(
     usuario: Usuario,
-    onGuardarClick: (Usuario) -> Unit,
+    onGuardarClick: (Usuario, (Boolean, String?) -> Unit) -> Unit,
     onCancelarClick: () -> Unit
 ) {
     var nombre by remember { mutableStateOf(usuario.nombre) }
@@ -67,27 +67,43 @@ fun EditarPerfilScreen(
     var fechaNacimiento by remember { mutableStateOf(usuario.fechaNacimiento) }
     var genero by remember { mutableStateOf(usuario.genero) }
     var fotoUri by remember { mutableStateOf(usuario.fotoUri) }
+    var guardando by remember { mutableStateOf(false) }
+    var procesandoFoto by remember { mutableStateOf(false) }
+    var errorGuardado by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
     val selectorFoto = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+        contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
+            procesandoFoto = true
+            errorGuardado = null
             scope.launch {
                 try {
-                    val uriPersistente = withContext(Dispatchers.IO) {
-                        obtenerUriPersistenteFotoPerfil(context, uri)
+                    fotoUri = withContext(Dispatchers.IO) {
+                        codificarImagenBase64(context, uri.toString())
                     }
-                    fotoUri = uriPersistente
-                } catch (_: Exception) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    errorGuardado = e.message ?: "No se pudo procesar la imagen seleccionada."
+                } catch (e: SecurityException) {
+                    Log.w("EditarPerfil", "Sin permiso de lectura", e)
+                    errorGuardado = "No se tienen permisos para leer la imagen seleccionada."
+                } catch (e: IllegalArgumentException) {
+                    errorGuardado = "El archivo seleccionado no es una imagen válida."
+                } catch (e: Exception) {
+                    Log.e("EditarPerfil", "Error inesperado al procesar la foto", e)
+                    errorGuardado = "No se pudo procesar la imagen seleccionada."
+                } finally {
+                    procesandoFoto = false
                 }
             }
         }
     }
 
-    val seleccionarFoto = { selectorFoto.launch(arrayOf("image/*")) }
+    val seleccionarFoto = { selectorFoto.launch("image/*") }
 
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
         Column(
@@ -132,6 +148,20 @@ fun EditarPerfilScreen(
                 }
             }
 
+            errorGuardado?.let { mensaje ->
+                Text(
+                    text = mensaje,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+            if (procesandoFoto) {
+                Text(
+                    text = "Procesando imagen…",
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+
             OutlinedTextField(
                 value = nombre,
                 onValueChange = { nombre = it },
@@ -170,8 +200,10 @@ fun EditarPerfilScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
-                    enabled = nombre.isNotBlank(),
+                    enabled = nombre.isNotBlank() && !guardando && !procesandoFoto,
                     onClick = {
+                        guardando = true
+                        errorGuardado = null
                         onGuardarClick(
                             usuario.copy(
                                 nombre = nombre.trim(),
@@ -180,23 +212,31 @@ fun EditarPerfilScreen(
                                 genero = genero.trim(),
                                 fotoUri = fotoUri
                             )
-                        )
+                        ) { exito, error ->
+                            guardando = false
+                            if (exito) {
+                                errorGuardado = null
+                            } else {
+                                errorGuardado = error ?: "No se pudieron guardar los cambios."
+                            }
+                        }
+
                     }
-                ) { Text("Guardar") }
-                OutlinedButton(onClick = onCancelarClick) { Text("Cancelar") }
+                ) {
+                    if (guardando) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Guardar")
+                    }
+                }
+                OutlinedButton(
+                    enabled = !guardando,
+                    onClick = onCancelarClick
+                ) { Text("Cancelar") }
             }
         }
     }
-}
-
-private fun obtenerUriPersistenteFotoPerfil(context: Context, uri: Uri): String {
-    val directorio = File(context.filesDir, "fotos_perfil")
-    if (!directorio.exists() && !directorio.mkdirs()) {
-        throw IOException("No se pudo crear el directorio de fotos de perfil")
-    }
-    val archivo = File(directorio, "${UUID.randomUUID()}.img")
-    context.contentResolver.openInputStream(uri)?.use { input ->
-        archivo.outputStream().use { output -> input.copyTo(output) }
-    }
-    return Uri.fromFile(archivo).toString()
 }

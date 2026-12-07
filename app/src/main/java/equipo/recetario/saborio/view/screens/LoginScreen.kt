@@ -299,7 +299,7 @@ private fun tarjetaLogin(
     viewModel: UsuarioViewModel,
     onLoginClick: (Usuario) -> Unit
 ) {
-    var credencialesIncorrectas by remember { mutableStateOf(false) }
+    var errorLogin by remember { mutableStateOf<String?>(null) }
 
     var mostrarRecuperar by remember { mutableStateOf(false) }
     var correoRecuperar by remember { mutableStateOf("") }
@@ -367,7 +367,7 @@ private fun tarjetaLogin(
                 value = correo,
                 onValueChange = {
                     onCorreoChange(it)
-                    credencialesIncorrectas = false
+                    errorLogin = null
                 },
                 placeholder = "chef@correo.com",
                 leadingIcon = {
@@ -418,7 +418,7 @@ private fun tarjetaLogin(
                 value = password,
                 onValueChange = {
                     onPasswordChange(it)
-                    credencialesIncorrectas = false
+                    errorLogin = null
                 },
                 placeholder = "************",
                 leadingIcon = {
@@ -447,9 +447,9 @@ private fun tarjetaLogin(
                 },
                 passwordVisible = passwordVisible
             )
-            if (credencialesIncorrectas) {
+            errorLogin?.let { mensaje ->
                 Text(
-                    text = "Correo o contraseña incorrectos",
+                    text = mensaje,
                     color = Color.Red,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 4.dp)
@@ -459,11 +459,12 @@ private fun tarjetaLogin(
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
-                    viewModel.login(correo.trim(), password) { exito, _ ->
+                    errorLogin = null
+                    viewModel.login(correo.trim(), password) { exito, error ->
                         if (exito) {
                             viewModel.usuarioActivo?.let(onLoginClick)
                         } else {
-                            credencialesIncorrectas = true
+                            errorLogin = error ?: "No se pudo iniciar sesión."
                         }
                     }
                 },

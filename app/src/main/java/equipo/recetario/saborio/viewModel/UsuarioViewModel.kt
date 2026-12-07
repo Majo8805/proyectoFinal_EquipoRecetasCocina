@@ -38,6 +38,7 @@ import equipo.recetario.saborio.model.data.UsuariosRemoteDataSource
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
 import equipo.recetario.saborio.model.data.SesionPreferences
 import equipo.recetario.saborio.model.data.database.SaborioDatabase
+import equipo.recetario.saborio.utilities.codificarImagenBase64
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UsuarioViewModel(context: Context) : ViewModel() {
@@ -314,15 +315,21 @@ class UsuarioViewModel(context: Context) : ViewModel() {
         }
     }
 
-    fun actualizarUsuario(usuarioActualizado: Usuario, onResultado: (Boolean) -> Unit = {}) {
+    fun actualizarUsuario(
+        usuarioActualizado: Usuario,
+        onResultado: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
         viewModelScope.launch {
             try {
                 val uid = checkNotNull(authRepository.usuarioActual?.uid) { "Sin sesión de Firebase" }
-                val entity = usuarioActualizado.toEntity(appContext, uid)
+                val entityInicial = usuarioActualizado.toEntity(appContext, uid)
+                val fotoPerfil = codificarImagenBase64(appContext, entityInicial.fotoPerfil)
+                val entity = entityInicial.copy(fotoPerfil = fotoPerfil)
+                val usuarioPersistido = entity.toDomain(appContext)
 
                 usuarioDao.actualizarUsuario(entity)
-                usuarioActivo = usuarioActualizado
-                usuariosRemoto.guardarEnSegundoPlano(
+                usuarioActivo = usuarioPersistido
+                usuariosRemoto.guardar(
                     uid,
                     PerfilRemoto(
                         nombre = entity.nombre,
@@ -333,9 +340,10 @@ class UsuarioViewModel(context: Context) : ViewModel() {
                         descripcionUsuario = entity.descripcionUsuario
                     )
                 )
-                onResultado(true)
-            } catch (_: Exception) {
-                onResultado(false)
+                onResultado(true, null)
+            } catch (e: Exception) {
+                android.util.Log.e("UsuarioViewModel", "Error al guardar perfil", e)
+                onResultado(false, e.message ?: "No se pudieron guardar los cambios del perfil.")
             }
         }
     }

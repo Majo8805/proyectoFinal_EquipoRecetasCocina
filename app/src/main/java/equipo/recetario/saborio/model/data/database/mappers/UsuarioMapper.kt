@@ -29,7 +29,9 @@ fun Usuario.toEntity(context: Context, uidFirebase: String): UsuarioEntity {
 }
 
 fun UsuarioEntity.toDomain(context: Context): Usuario {
-    val esFotoDeGaleria = fotoPerfil.contains("://") || fotoPerfil.contains("/")
+    val esFotoDeGaleria = fotoPerfil.contains("://") ||
+        fotoPerfil.startsWith("data:image/") ||
+        fotoPerfil.contains("/")
     val recursoImagen = if (esFotoDeGaleria) {
         R.drawable.avatar_default
     } else {

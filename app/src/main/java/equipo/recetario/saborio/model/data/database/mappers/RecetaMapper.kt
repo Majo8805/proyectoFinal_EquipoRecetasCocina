@@ -42,6 +42,7 @@ fun RecetaEntity.toDomain(
     esGuardada: Boolean = false
 ): Receta {
     val esFotoDeGaleria = fotografia.contains("://") ||
+            fotografia.startsWith("data:image/") ||
             fotografia.startsWith("/") ||
             fotografia.contains("content:") ||
             fotografia.contains("file:") ||

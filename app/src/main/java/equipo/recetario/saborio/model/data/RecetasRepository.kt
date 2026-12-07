@@ -5,6 +5,7 @@ import equipo.recetario.saborio.model.data.database.dao.UsuarioDao
 import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaEntity
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
+import equipo.recetario.saborio.utilities.codificarImagenBase64
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -13,7 +14,8 @@ import kotlinx.coroutines.launch
 class RecetasRepository(
     private val recetaDao: RecetaDao,
     private val usuarioDao: UsuarioDao,
-    private val remoto: RecetasRemoteDataSource
+    private val remoto: RecetasRemoteDataSource,
+    private val contexto: android.content.Context
 ) {
     suspend fun guardarReceta(
         receta: RecetaEntity,
@@ -31,47 +33,51 @@ class RecetasRepository(
             }
         }
 
+        val recetaPersistida = receta.copy(
+            fotografia = codificarImagenBase64(contexto, receta.fotografia)
+        )
         val idLocal = recetaDao.guardarRecetaCompleta(
-            receta,
+            recetaPersistida,
             ingredientes,
             pasos,
             etiquetas
         )
 
-        if (receta.esPublica) {
-            try {
-                remoto.guardar(
-                    idLocal.toString(),
-                    RecetaRemota(
-                        uidAutor = uidAutor,
-                        nombre = receta.nombre,
-                        descripcion = receta.descripcionBreve,
-                        fotografia = receta.fotografia,
-                        ingredientes = ingredientes.map {
-                            IngredienteRemoto(it.nombre, it.cantidad, it.unidadMedida)
-                        },
-                        pasos = pasos,
-                        etiquetas = etiquetas,
-                        enlaceWeb = receta.enlaceWeb,
-                        esPublica = true,
-                        fechaCreacion = receta.fechaCreacion
-                    )
-                )
-            } catch (e: Exception) {
-                android.util.Log.e("SaborioFirestore", "Error al subir receta a Firestore: ${e.message}", e)
-            }
-        } else {
-            try {
-                remoto.eliminar(idLocal.toString())
-            } catch (_: Exception) {
-            }
-        }
+        remoto.guardar(
+            idLocal.toString(),
+            RecetaRemota(
+                uidAutor = uidAutor,
+                nombre = receta.nombre,
+                descripcion = receta.descripcionBreve,
+                fotografia = recetaPersistida.fotografia,
+                ingredientes = ingredientes.map {
+                    IngredienteRemoto(it.nombre, it.cantidad, it.unidadMedida)
+                },
+                pasos = pasos,
+                etiquetas = etiquetas,
+                enlaceWeb = receta.enlaceWeb,
+                esPublica = receta.esPublica,
+                fechaCreacion = receta.fechaCreacion
+            )
+        )
 
         return idLocal
     }
 
     suspend fun eliminarPublicacion(idReceta: Int) {
         remoto.eliminar(idReceta.toString())
+    }
+
+    suspend fun sincronizarPublicasAhora() {
+        remoto.obtenerPublicasSincronizadas().forEach { sincronizada ->
+            sincronizarEnRoom(sincronizada)
+        }
+    }
+
+    suspend fun sincronizarRecetasDelAutorAhora(uidAutor: String) {
+        remoto.obtenerRecetasDelAutor(uidAutor).forEach { sincronizada ->
+            sincronizarEnRoom(sincronizada)
+        }
     }
 
     fun observarPublicas(): Flow<Unit> = callbackFlow {
@@ -89,7 +95,7 @@ class RecetasRepository(
 
     private suspend fun sincronizarEnRoom(sincronizada: RecetaRemotaSincronizada) {
         val remota = sincronizada.receta
-        if (!remota.esPublica || remota.uidAutor.isBlank()) return
+        if (remota.uidAutor.isBlank()) return
 
         val idRemoto = sincronizada.idDocumento.toIntOrNull() ?: return
 
@@ -111,10 +117,16 @@ class RecetasRepository(
 
         val autorFinal = autor ?: return
         val existente = recetaDao.obtenerRecetaCompleta(idRemoto)
-        val fotoFinal = if (existente != null && existente.receta.fotografia.contains("fotos_recetas") && !remota.fotografia.contains("fotos_recetas")) {
-            existente.receta.fotografia
-        } else {
-            remota.fotografia.ifBlank { existente?.receta?.fotografia.orEmpty() }
+        val fotoRemotaEsUrl = remota.fotografia.startsWith("https://") ||
+            remota.fotografia.startsWith("http://")
+        val fotoFinal = when {
+            fotoRemotaEsUrl -> remota.fotografia
+            remota.fotografia.isNotBlank() &&
+                !remota.fotografia.startsWith("file:") &&
+                !remota.fotografia.startsWith("content:") -> remota.fotografia
+            existente?.receta?.fotografia?.contains("fotos_recetas") == true ->
+                existente.receta.fotografia
+            else -> remota.fotografia.ifBlank { existente?.receta?.fotografia.orEmpty() }
         }
 
         recetaDao.sincronizarRecetaCompleta(
@@ -126,8 +138,8 @@ class RecetasRepository(
                 descripcionBreve = remota.descripcion,
                 fotografia = fotoFinal,
                 enlaceWeb = remota.enlaceWeb,
-                esPublica = true,
-                esSecreta = false,
+                esPublica = remota.esPublica,
+                esSecreta = !remota.esPublica,
                 fechaCreacion = remota.fechaCreacion
             ),
             ingredientes = remota.ingredientes.map {

@@ -3,6 +3,7 @@ package equipo.recetario.saborio.view.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -396,9 +397,13 @@ private fun obtenerUriPersistenteFotoReceta(context: Context, uri: Uri): String 
     if (!directorio.exists() && !directorio.mkdirs()) {
         throw IOException("No se pudo crear el directorio de fotos de recetas")
     }
-    val archivo = File(directorio, "${UUID.randomUUID()}.img")
+    val mimeType = context.contentResolver.getType(uri)
+        ?: throw IOException("No se pudo determinar el formato de la foto")
+    val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+        ?: throw IOException("El formato de la foto no es compatible")
+    val archivo = File(directorio, "${UUID.randomUUID()}.$extension")
     context.contentResolver.openInputStream(uri)?.use { input ->
         archivo.outputStream().use { output -> input.copyTo(output) }
-    }
+    } ?: throw IOException("No se pudo leer la foto seleccionada")
     return Uri.fromFile(archivo).toString()
 }
