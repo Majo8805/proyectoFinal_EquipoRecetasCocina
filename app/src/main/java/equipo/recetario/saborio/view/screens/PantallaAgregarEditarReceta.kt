@@ -336,10 +336,9 @@ fun PantallaAgregarEditarRecetaContent(
                     )
                 }
 
-                // 9. BOTÓN DE GUARDAR Y DESCARTAR CAMBIOS
+                // 9. BOTÓN DE GUARDAR
                 AccionesGuardado(
-                    onGuardarClick = onGuardarClick,
-                    onDescartarClick = onVolverClick
+                    onGuardarClick = onGuardarClick
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
