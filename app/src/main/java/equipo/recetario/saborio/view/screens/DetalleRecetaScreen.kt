@@ -562,15 +562,12 @@ fun tituloReceta(
 
 @Composable
 fun fotoAutor(
-    usuario: Usuario
+    receta: Receta
 ) {
-
-    Image(
-        painter = painterResource(usuario.fotoPerfil),
-        contentDescription = "autor",
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
+    equipo.recetario.saborio.view.components.FotoPerfilAvatar(
+        fotoPerfilRes = receta.fotoPerfilAutor,
+        fotoUri = receta.fotoUriAutor,
+        modifier = Modifier.size(42.dp)
     )
 }
 
@@ -597,7 +594,7 @@ fun encabezadoAutor(
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            fotoAutor(usuario)
+            fotoAutor(receta)
 
             Spacer(modifier = Modifier.width(10.dp))
 

@@ -25,6 +25,8 @@ fun RecetaEntity.toDomain(
     pasosPreparacion: List<String> = emptyList(),
     etiquetas: List<String> = emptyList(),
     nombreAutor: String? = null,
+    fotoPerfilAutor: Int = R.drawable.avatar_default,
+    fotoUriAutor: String? = null,
     calificacion: Double = 0.0,
     cantidadCalificaciones: Int = 0,
     esGuardada: Boolean = false
@@ -53,6 +55,8 @@ fun RecetaEntity.toDomain(
         esGuardada = esGuardada,
         cantidadCalificaciones = cantidadCalificaciones,
         idAutor = idUsuario,
-        fotoUri = fotografia.takeIf { esFotoDeGaleria }
+        fotoUri = fotografia.takeIf { esFotoDeGaleria },
+        fotoPerfilAutor = fotoPerfilAutor,
+        fotoUriAutor = fotoUriAutor
     )
 }

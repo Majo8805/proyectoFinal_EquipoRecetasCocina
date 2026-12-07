@@ -17,5 +17,7 @@ data class Receta (
     val esGuardada: Boolean,
     val cantidadCalificaciones: Int,
     val idAutor: Int = 0,
-    val fotoUri: String? = null
+    val fotoUri: String? = null,
+    val fotoPerfilAutor: Int = equipo.recetario.saborio.R.drawable.avatar_default,
+    val fotoUriAutor: String? = null
 )

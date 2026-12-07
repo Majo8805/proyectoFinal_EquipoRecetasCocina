@@ -57,7 +57,8 @@ class RecetasRepository(
                         fechaCreacion = receta.fechaCreacion
                     )
                 )
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e("SaborioFirestore", "Error al subir receta a Firestore: ${e.message}", e)
             }
         } else {
             try {
