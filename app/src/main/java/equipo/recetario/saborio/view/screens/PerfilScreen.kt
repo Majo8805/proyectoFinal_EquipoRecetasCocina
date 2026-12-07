@@ -295,7 +295,7 @@ fun TarjetaEncabezadoPerfil(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            EncabezadoPerfil(usuario)
+            EncabezadoPerfil(usuario = usuario, onCambiarFotoClick = onEditarClick)
             Spacer(modifier = Modifier.height(16.dp))
             EstadisticasPerfil(recetas = recetas, secretas = secretas)
             Spacer(modifier = Modifier.height(12.dp))
@@ -305,19 +305,18 @@ fun TarjetaEncabezadoPerfil(
 }
 
 @Composable
-fun EncabezadoPerfil(usuario: Usuario) {
+fun EncabezadoPerfil(usuario: Usuario, onCambiarFotoClick: () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
-            Image(
-                painter = painterResource(usuario.fotoPerfil),
-                contentDescription = "Foto de perfil",
-                contentScale = ContentScale.Crop,
+            equipo.recetario.saborio.view.components.FotoPerfilAvatar(
+                fotoPerfilRes = usuario.fotoPerfil,
+                fotoUri = usuario.fotoUri,
                 modifier = Modifier
                     .size(120.dp)
-                    .clip(CircleShape)
+                    .clickable { onCambiarFotoClick() }
             )
             Box(
                 contentAlignment = Alignment.Center,
@@ -325,6 +324,7 @@ fun EncabezadoPerfil(usuario: Usuario) {
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(Orange)
+                    .clickable { onCambiarFotoClick() }
             ) {
                 Icon(
                     painter = painterResource(R.drawable.photo_camera_24px),

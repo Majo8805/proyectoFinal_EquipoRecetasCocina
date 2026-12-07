@@ -65,13 +65,10 @@ fun BarraSuperiorAnadirReceta(
         Spacer(modifier = Modifier.weight(1f))
 
         IconButton(onClick = { onNavigateToPerfil() }) {
-            Image(
-                painter = painterResource(usuario.fotoPerfil),
-                contentDescription = "Foto de perfil",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
+            FotoPerfilAvatar(
+                fotoPerfilRes = usuario.fotoPerfil,
+                fotoUri = usuario.fotoUri,
+                modifier = Modifier.size(40.dp)
             )
         }
     }

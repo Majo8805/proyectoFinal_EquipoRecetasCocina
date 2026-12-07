@@ -62,13 +62,10 @@ fun BarraSuperiorDetalle(
         IconButton(
             onClick = onNavigateToPerfil
         ) {
-            Image(
-                painter = painterResource(usuario.fotoPerfil),
-                contentDescription = "perfil",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
+            FotoPerfilAvatar(
+                fotoPerfilRes = usuario.fotoPerfil,
+                fotoUri = usuario.fotoUri,
+                modifier = Modifier.size(40.dp)
             )
         }
     }
