@@ -71,14 +71,13 @@ import java.util.concurrent.Executor
 
 @Composable
 fun LoginScreen(
+    usuarioViewModel: UsuarioViewModel = viewModel(),
     onLoginClick: (Usuario) -> Unit
 ) {
     var esRegistro by remember { mutableStateOf(false) }
     var correo by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    val usuarioViewModel: UsuarioViewModel = viewModel()
-
     var authStatus by remember { mutableStateOf("") }
     var isBiometricAvailable by remember { mutableStateOf(true) }
 

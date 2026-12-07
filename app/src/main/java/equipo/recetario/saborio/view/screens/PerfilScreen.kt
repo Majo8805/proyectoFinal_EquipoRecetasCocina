@@ -215,7 +215,10 @@ fun PerfilScreen(
                 modoOscuro = modoOscuro,
                 onModoOscuroChange = onModoOscuroChange
             )
-            BotonCerrarSesion(onCerrarSesionClick)
+            BotonCerrarSesion {
+                usuarioViewModel?.logout()
+                onCerrarSesionClick()
+            }
           }
         BarraInferior(
             "Perfil",
@@ -227,6 +230,25 @@ fun PerfilScreen(
         )
     }
 }
+}
+
+@Composable
+fun RecetasSecretasRoute(
+    usuario: Usuario,
+    onRecetaClick: (Receta) -> Unit,
+    onVolverClick: () -> Unit,
+    recetasViewModel: RecetasViewModel = viewModel()
+) {
+    val idUsuario = usuario.id.toIntOrNull() ?: 0
+    val recetas by remember(idUsuario) {
+        recetasViewModel.observarRecetasSecretas(idUsuario)
+    }.collectAsState(initial = emptyList())
+
+    RecetasSecretasScreen(
+        recetas = recetas,
+        onRecetaClick = onRecetaClick,
+        onVolverClick = onVolverClick
+    )
 }
 
 @Composable

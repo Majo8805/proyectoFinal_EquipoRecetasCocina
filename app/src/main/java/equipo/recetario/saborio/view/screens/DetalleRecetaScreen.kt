@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -61,6 +62,42 @@ import equipo.recetario.saborio.view.components.EtiquetaTag
 import equipo.recetario.saborio.view.components.ImagenReceta
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 import java.util.Locale
+
+@Composable
+fun DetalleRecetaRoute(
+    usuario: Usuario,
+    recetaId: String,
+    onEditarClick: (String) -> Unit,
+    onNavigateBack: () -> Unit,
+    viewModel: RecetasViewModel = viewModel()
+) {
+    val idUsuario = usuario.id.toIntOrNull() ?: 0
+    val receta by remember(recetaId, idUsuario) {
+        viewModel.observarReceta(recetaId, idUsuario)
+    }.collectAsState(initial = null)
+
+    val recetaActual = receta
+    if (recetaActual == null) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "No se encontró la receta",
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+    } else {
+        detalleRecetaScreen(
+            usuario = usuario,
+            receta = recetaActual,
+            esPropia = recetaActual.idAutor == idUsuario,
+            viewModel = viewModel,
+            onEditarClick = onEditarClick,
+            onNavigateBack = onNavigateBack
+        )
+    }
+}
 
 @Composable
 fun detalleRecetaScreen(

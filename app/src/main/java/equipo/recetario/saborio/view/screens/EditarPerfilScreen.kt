@@ -27,15 +27,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.SaborioTheme
+import equipo.recetario.saborio.viewModel.UsuarioViewModel
 
 @Composable
 fun EditarPerfilScreen(
     usuario: Usuario,
     onGuardarClick: (Usuario) -> Unit,
-    onCancelarClick: () -> Unit
+    onCancelarClick: () -> Unit,
+    usuarioViewModel: UsuarioViewModel = viewModel()
 ) {
     var nombre by remember { mutableStateOf(usuario.nombre) }
     var descripcion by remember { mutableStateOf(usuario.descripcionUsuario) }
@@ -87,14 +90,17 @@ fun EditarPerfilScreen(
             Button(
                 enabled = nombre.isNotBlank(),
                 onClick = {
-                    onGuardarClick(
-                        usuario.copy(
-                            nombre = nombre.trim(),
-                            descripcionUsuario = descripcion.trim(),
-                            fechaNacimiento = fechaNacimiento.trim(),
-                            genero = genero.trim()
-                        )
+                    val usuarioActualizado = usuario.copy(
+                        nombre = nombre.trim(),
+                        descripcionUsuario = descripcion.trim(),
+                        fechaNacimiento = fechaNacimiento.trim(),
+                        genero = genero.trim()
                     )
+                    usuarioViewModel.actualizarUsuario(usuarioActualizado) { exito ->
+                        if (exito) {
+                            onGuardarClick(usuarioActualizado)
+                        }
+                    }
                 }
             ) { Text("Guardar") }
             OutlinedButton(onClick = onCancelarClick) { Text("Cancelar") }
