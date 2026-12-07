@@ -1,15 +1,31 @@
 package equipo.recetario.saborio.view.components
 
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,22 +36,17 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.IOException
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.ui.theme.*
-
-private data class FotoCargada(
-    val imagen: ImageBitmap?,
-    val error: Boolean
-)
+import equipo.recetario.saborio.ui.theme.CirclePeachBg
+import equipo.recetario.saborio.ui.theme.Orange
+import equipo.recetario.saborio.ui.theme.recipePhotoGradientEnd
+import equipo.recetario.saborio.ui.theme.recipePhotoGradientStart
 
 @Composable
 fun FotoPlatillo(
@@ -45,37 +56,37 @@ fun FotoPlatillo(
     onSubirFotoClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val fotoCargada = produceState<FotoCargada?>(initialValue = null, key1 = fotoUri) {
+    val bitmapState by produceState<ImageBitmap?>(initialValue = null, key1 = fotoUri) {
         value = fotoUri?.let { uriTexto ->
-            withContext(Dispatchers.IO) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val source = ImageDecoder.createSource(context.contentResolver, Uri.parse(uriTexto))
+                    ImageDecoder.decodeBitmap(source).asImageBitmap()
+                } else {
+                    @Suppress("DEPRECATION")
+                    MediaStore.Images.Media.getBitmap(context.contentResolver, Uri.parse(uriTexto)).asImageBitmap()
+                }
+            } catch (_: Exception) {
                 try {
-                    val uri = Uri.parse(uriTexto)
-                    val medidas = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    context.contentResolver.openInputStream(uri)?.use {
-                        BitmapFactory.decodeStream(it, null, medidas)
+                    val uriParsed = Uri.parse(uriTexto)
+                    val filePath = when {
+                        uriParsed.scheme == "file" -> uriParsed.path
+                        uriTexto.startsWith("/") -> uriTexto
+                        uriTexto.startsWith("file:") -> uriTexto.removePrefix("file:").removePrefix("//")
+                        else -> null
                     }
-                    val ladoMayor = maxOf(medidas.outWidth, medidas.outHeight)
-                    var reduccion = 1
-                    while (ladoMayor / reduccion > 1600) reduccion *= 2
-                    val opciones = BitmapFactory.Options().apply { inSampleSize = reduccion }
-                    val imagen = context.contentResolver.openInputStream(uri)
-                        ?.use { BitmapFactory.decodeStream(it, null, opciones) }
-                        ?.asImageBitmap()
-                    FotoCargada(imagen, imagen == null)
-                } catch (_: IOException) {
-                    FotoCargada(null, true)
-                } catch (_: SecurityException) {
-                    FotoCargada(null, true)
-                } catch (_: IllegalArgumentException) {
-                    FotoCargada(null, true)
-                } catch (_: OutOfMemoryError) {
-                    FotoCargada(null, true)
+                    if (!filePath.isNullOrBlank() && java.io.File(filePath).exists()) {
+                        BitmapFactory.decodeFile(filePath)?.asImageBitmap()
+                    } else {
+                        context.contentResolver.openInputStream(uriParsed)?.use { stream ->
+                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                        }
+                    }
+                } catch (_: Exception) {
+                    null
                 }
             }
         }
-    }.value
-    LaunchedEffect(fotoCargada?.error) {
-        if (fotoCargada?.error == true) onFotoLoadError()
     }
 
     val gradientBrush = Brush.verticalGradient(
@@ -101,9 +112,10 @@ fun FotoPlatillo(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (fotoCargada?.imagen != null) {
+                val bitmap = bitmapState
+                if (bitmap != null) {
                     Image(
-                        bitmap = fotoCargada.imagen,
+                        bitmap = bitmap,
                         contentDescription = "Foto del platillo seleccionada",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -135,7 +147,7 @@ fun FotoPlatillo(
                             colorFilter = ColorFilter.tint(Orange)
                         )
                     }
-                } else if (fotoCargada?.error == true) {
+                } else {
                     Text(
                         text = "No se pudo cargar la imagen seleccionada",
                         color = MaterialTheme.colorScheme.error,

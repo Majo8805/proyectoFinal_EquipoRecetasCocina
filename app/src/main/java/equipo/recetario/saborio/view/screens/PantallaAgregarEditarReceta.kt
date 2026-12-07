@@ -392,21 +392,13 @@ fun PantallaAgregarEditarRecetaPreview() {
 }
 
 private fun obtenerUriPersistenteFotoReceta(context: Context, uri: Uri): String {
-    try {
-        context.contentResolver.takePersistableUriPermission(
-            uri,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION
-        )
-        return uri.toString()
-    } catch (_: Exception) {
-        val directorio = File(context.filesDir, "fotos_recetas")
-        if (!directorio.exists() && !directorio.mkdirs()) {
-            throw IOException("No se pudo crear el directorio de fotos de recetas")
-        }
-        val archivo = File(directorio, "${UUID.randomUUID()}.img")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            archivo.outputStream().use { output -> input.copyTo(output) }
-        }
-        return Uri.fromFile(archivo).toString()
+    val directorio = File(context.filesDir, "fotos_recetas")
+    if (!directorio.exists() && !directorio.mkdirs()) {
+        throw IOException("No se pudo crear el directorio de fotos de recetas")
     }
+    val archivo = File(directorio, "${UUID.randomUUID()}.img")
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        archivo.outputStream().use { output -> input.copyTo(output) }
+    }
+    return Uri.fromFile(archivo).toString()
 }
