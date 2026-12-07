@@ -1,5 +1,5 @@
-package equipo.recetario.saborio.view.screens
-
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,12 @@ import equipo.recetario.saborio.view.components.ListaIngredientes
 import equipo.recetario.saborio.view.components.PasosPreparacion
 import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.AgregarEditarRecetaViewModel
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val usuarioDefault = Usuario(
     id = "1",
@@ -55,11 +62,23 @@ fun PantallaAgregarEditarReceta(
         viewModel.cargarRecetaParaEditar(recetaId, esEdicion)
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     val launcherGaleria = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.actualizarFotoSeleccionada(uri.toString())
+            scope.launch {
+                try {
+                    val uriPersistente = withContext(Dispatchers.IO) {
+                        obtenerUriPersistenteFotoReceta(context, uri)
+                    }
+                    viewModel.actualizarFotoSeleccionada(uriPersistente)
+                } catch (_: Exception) {
+                    viewModel.actualizarFotoSeleccionada(uri.toString())
+                }
+            }
         }
     }
 
@@ -367,5 +386,25 @@ private fun MensajeErrorCampo(mensaje: String) {
 fun PantallaAgregarEditarRecetaPreview() {
     SaborioTheme {
         PantallaAgregarEditarRecetaContent()
+    }
+}
+
+private fun obtenerUriPersistenteFotoReceta(context: Context, uri: Uri): String {
+    try {
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+        return uri.toString()
+    } catch (_: Exception) {
+        val directorio = File(context.filesDir, "fotos_recetas")
+        if (!directorio.exists() && !directorio.mkdirs()) {
+            throw IOException("No se pudo crear el directorio de fotos de recetas")
+        }
+        val archivo = File(directorio, "${UUID.randomUUID()}.img")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            archivo.outputStream().use { output -> input.copyTo(output) }
+        }
+        return Uri.fromFile(archivo).toString()
     }
 }

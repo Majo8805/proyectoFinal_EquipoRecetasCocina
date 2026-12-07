@@ -24,14 +24,30 @@ fun ImagenReceta(
 ) {
     val context = LocalContext.current
     val fotoGaleria by produceState<ImageBitmap?>(initialValue = null, key1 = receta.fotoUri) {
-        value = receta.fotoUri?.let { uri ->
+        value = receta.fotoUri?.let { uriTexto ->
             withContext(Dispatchers.IO) {
                 try {
-                    val opciones = BitmapFactory.Options().apply { inSampleSize = 2 } // menos memoria
-                    context.contentResolver.openInputStream(Uri.parse(uri))
-                        ?.use { BitmapFactory.decodeStream(it, null, opciones) }
-                        ?.asImageBitmap()
-                } catch (_: Exception) {
+                    val uriParsed = Uri.parse(uriTexto)
+                    val inputStream = when {
+                        uriParsed.scheme == "file" -> {
+                            val path = uriParsed.path
+                            if (!path.isNullOrBlank()) java.io.File(path).inputStream()
+                            else context.contentResolver.openInputStream(uriParsed)
+                        }
+                        uriTexto.startsWith("/") -> {
+                            java.io.File(uriTexto).inputStream()
+                        }
+                        else -> {
+                            context.contentResolver.openInputStream(uriParsed)
+                        }
+                    }
+
+                    inputStream?.use { stream ->
+                        val opciones = BitmapFactory.Options().apply { inSampleSize = 2 }
+                        BitmapFactory.decodeStream(stream, null, opciones)?.asImageBitmap()
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
                     null
                 }
             }
@@ -48,7 +64,7 @@ fun ImagenReceta(
         )
     } else {
         Image(
-            painter = painterResource(id = receta.fotografia),
+            painter = painterResource(id = if (receta.fotografia != 0) receta.fotografia else equipo.recetario.saborio.R.drawable.logo_icon),
             contentDescription = receta.nombre,
             contentScale = contentScale,
             modifier = modifier
