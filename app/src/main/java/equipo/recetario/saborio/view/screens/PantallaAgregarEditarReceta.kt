@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.webkit.MimeTypeMap
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -179,6 +180,65 @@ fun PantallaAgregarEditarRecetaContent(
     onNavigateToPerfil: () -> Unit = {},
     onGuardarClick: () -> Unit = {}
 ) {
+    val hayCambiosSinGuardar = nombreReceta.isNotBlank() ||
+            descripcionReceta.isNotBlank() ||
+            listaIngredientesState.isNotEmpty() ||
+            listaPasosState.isNotEmpty() ||
+            etiquetasSeleccionadasState.isNotEmpty() ||
+            fotoUri != null ||
+            enlaceFuenteUrl.isNotBlank()
+
+    var mostrarDialogoConfirmacion by remember { mutableStateOf(false) }
+
+    val intentarRegresar = {
+        if (hayCambiosSinGuardar) {
+            mostrarDialogoConfirmacion = true
+        } else {
+            onVolverClick()
+        }
+    }
+
+    BackHandler(enabled = hayCambiosSinGuardar) {
+        mostrarDialogoConfirmacion = true
+    }
+
+    if (mostrarDialogoConfirmacion) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoConfirmacion = false },
+            title = {
+                Text(
+                    text = "¿Salir sin guardar?",
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PlusJakartaSans
+                )
+            },
+            text = {
+                Text(
+                    text = "¿Estás seguro de querer irte para atrás? Se perderán los cambios que estabas haciendo.",
+                    fontFamily = PlusJakartaSans
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarDialogoConfirmacion = false
+                        onVolverClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Salir sin guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { mostrarDialogoConfirmacion = false }
+                ) {
+                    Text("Continuar editando")
+                }
+            }
+        )
+    }
+
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
         topBar = {
@@ -186,7 +246,7 @@ fun PantallaAgregarEditarRecetaContent(
             BarraSuperiorAnadirReceta(
                 titulo = if (esEdicion) "Editar Receta" else "Crear Receta",
                 usuario = usuario,
-                onVolverClick = onVolverClick,
+                onVolverClick = intentarRegresar,
                 onNavigateToPerfil = onNavigateToPerfil
             )
         },
