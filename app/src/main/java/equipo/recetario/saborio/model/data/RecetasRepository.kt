@@ -110,6 +110,12 @@ class RecetasRepository(
         }
 
         val autorFinal = autor ?: return
+        val existente = recetaDao.obtenerRecetaCompleta(idRemoto)
+        val fotoFinal = if (existente != null && existente.receta.fotografia.contains("fotos_recetas") && !remota.fotografia.contains("fotos_recetas")) {
+            existente.receta.fotografia
+        } else {
+            remota.fotografia.ifBlank { existente?.receta?.fotografia.orEmpty() }
+        }
 
         recetaDao.sincronizarRecetaCompleta(
             idRemoto = idRemoto,
@@ -118,7 +124,7 @@ class RecetasRepository(
                 idUsuario = autorFinal.id,
                 nombre = remota.nombre,
                 descripcionBreve = remota.descripcion,
-                fotografia = remota.fotografia,
+                fotografia = fotoFinal,
                 enlaceWeb = remota.enlaceWeb,
                 esPublica = true,
                 esSecreta = false,

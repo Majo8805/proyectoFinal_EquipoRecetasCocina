@@ -23,28 +23,24 @@ fun ImagenReceta(
     contentScale: ContentScale = ContentScale.Crop
 ) {
     val context = LocalContext.current
-    val fotoGaleria by produceState<ImageBitmap?>(initialValue = null, key1 = receta.fotoUri) {
+    val fotoGaleria by produceState<ImageBitmap?>(initialValue = null, key1 = receta.fotoUri, key2 = receta.id) {
         value = receta.fotoUri?.let { uriTexto ->
             withContext(Dispatchers.IO) {
                 try {
                     val uriParsed = Uri.parse(uriTexto)
-                    val inputStream = when {
-                        uriParsed.scheme == "file" -> {
-                            val path = uriParsed.path
-                            if (!path.isNullOrBlank()) java.io.File(path).inputStream()
-                            else context.contentResolver.openInputStream(uriParsed)
-                        }
-                        uriTexto.startsWith("/") -> {
-                            java.io.File(uriTexto).inputStream()
-                        }
-                        else -> {
-                            context.contentResolver.openInputStream(uriParsed)
-                        }
+                    val filePath = when {
+                        uriParsed.scheme == "file" -> uriParsed.path
+                        uriTexto.startsWith("/") -> uriTexto
+                        uriTexto.startsWith("file:") -> uriTexto.removePrefix("file:").removePrefix("//")
+                        else -> null
                     }
 
-                    inputStream?.use { stream ->
-                        val opciones = BitmapFactory.Options().apply { inSampleSize = 2 }
-                        BitmapFactory.decodeStream(stream, null, opciones)?.asImageBitmap()
+                    if (!filePath.isNullOrBlank() && java.io.File(filePath).exists()) {
+                        BitmapFactory.decodeFile(filePath)?.asImageBitmap()
+                    } else {
+                        context.contentResolver.openInputStream(uriParsed)?.use { stream ->
+                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                        }
                     }
                 } catch (e: Exception) {
                     e.printStackTrace()
