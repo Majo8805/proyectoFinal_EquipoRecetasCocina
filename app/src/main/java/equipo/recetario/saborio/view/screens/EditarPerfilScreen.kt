@@ -45,7 +45,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.domain.Usuario
+import equipo.recetario.saborio.ui.theme.Orange
 import equipo.recetario.saborio.ui.theme.SaborioTheme
+import equipo.recetario.saborio.ui.theme.WhiteText
+import equipo.recetario.saborio.view.components.FotoPerfilAvatar
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun EditarPerfilScreen(

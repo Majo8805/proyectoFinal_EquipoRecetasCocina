@@ -154,8 +154,7 @@ fun AppNavHost(
                         }
                     }
                 },
-                onCancelarClick = { navController.popBackStack() },
-                usuarioViewModel = usuarioViewModel
+                onCancelarClick = { navController.popBackStack() }
             )
         }
         composable<VerRecetasSecretas> {
