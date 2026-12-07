@@ -231,6 +231,13 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
         return true
     }
 
+    fun actualizarPaso(index: Int, nuevoTexto: String) {
+        if (index in listaPasos.indices) {
+            listaPasos[index] = nuevoTexto
+            validarListaPasos()
+        }
+    }
+
     fun eliminarPaso(index: Int) {
         if (index in listaPasos.indices) {
             listaPasos.removeAt(index)

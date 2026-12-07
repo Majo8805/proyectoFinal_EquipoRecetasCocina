@@ -1,23 +1,21 @@
 package equipo.recetario.saborio.view.screens
 
-import android.content.Intent
-import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.*
 import equipo.recetario.saborio.view.components.AccionesGuardado
@@ -27,19 +25,23 @@ import equipo.recetario.saborio.view.components.EnlaceFuente
 import equipo.recetario.saborio.view.components.EtiquetasReceta
 import equipo.recetario.saborio.view.components.FotoPlatillo
 import equipo.recetario.saborio.view.components.InformacionBasicaReceta
+import equipo.recetario.saborio.view.components.IngredienteItem
 import equipo.recetario.saborio.view.components.ListaIngredientes
 import equipo.recetario.saborio.view.components.PasosPreparacion
 import equipo.recetario.saborio.viewModel.AgregarEditarRecetaViewModel
-import java.io.File
-import java.io.IOException
-import java.util.UUID
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+
+private val usuarioDefault = Usuario(
+    id = "1",
+    nombre = "Mi Usuario",
+    correo = "usuario@saborio.com",
+    fechaNacimiento = "01/01/2000",
+    genero = "Otro",
+    fotoPerfil = R.drawable.avatar_default
+)
 
 @Composable
 fun PantallaAgregarEditarReceta(
-    usuario: Usuario,
+    usuario: Usuario = usuarioDefault,
     recetaId: String? = null,
     esEdicion: Boolean = false,
     onVolverClick: () -> Unit = {},
@@ -51,38 +53,108 @@ fun PantallaAgregarEditarReceta(
         viewModel.cargarRecetaParaEditar(recetaId, esEdicion)
     }
 
-    val nombreReceta = viewModel.nombreReceta
-    val descripcionReceta = viewModel.descripcionReceta
-    val listaIngredientesState = viewModel.listaIngredientes
-    val listaPasosState = viewModel.listaPasos
-    val etiquetasSeleccionadasState = viewModel.etiquetasSeleccionadas
-    val compartirReceta = viewModel.compartirReceta
-    val recetaSecreta = viewModel.recetaSecreta
-    val enlaceFuenteUrl = viewModel.enlaceFuenteUrl
-    val fotoDrawableRes = viewModel.fotoDrawableRes
-    val fotoUri = viewModel.fotoUri
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val selectorFoto = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+    val launcherGaleria = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            scope.launch {
-                try {
-                    val uriFoto = withContext(Dispatchers.IO) {
-                        obtenerUriPersistente(context, uri)
-                    }
-                    viewModel.actualizarFotoSeleccionada(uriFoto)
-                } catch (_: IOException) {
-                    viewModel.mostrarErrorFoto("No se pudo guardar la foto seleccionada")
-                } catch (_: SecurityException) {
-                    viewModel.mostrarErrorFoto("No se pudo acceder a la foto seleccionada")
+            viewModel.actualizarFotoSeleccionada(uri.toString())
+        }
+    }
+
+    val seleccionarFoto = {
+        launcherGaleria.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
+    PantallaAgregarEditarRecetaContent(
+        usuario = usuario,
+        esEdicion = esEdicion,
+        nombreReceta = viewModel.nombreReceta,
+        onNombreChange = { viewModel.actualizarNombre(it) },
+        descripcionReceta = viewModel.descripcionReceta,
+        onDescripcionChange = { viewModel.actualizarDescripcion(it) },
+        listaIngredientesState = viewModel.listaIngredientes,
+        onAddIngrediente = { viewModel.agregarIngrediente(it) },
+        onDeleteIngrediente = { viewModel.eliminarIngrediente(it) },
+        listaPasosState = viewModel.listaPasos,
+        onAddPaso = { viewModel.agregarPaso(it) },
+        onUpdatePaso = { index, text -> viewModel.actualizarPaso(index, text) },
+        onDeletePaso = { viewModel.eliminarPaso(it) },
+        etiquetasSeleccionadasState = viewModel.etiquetasSeleccionadas,
+        onToggleEtiqueta = { viewModel.alternarEtiqueta(it) },
+        onAddCustomEtiqueta = { viewModel.agregarEtiquetaPersonalizada(it) },
+        compartirReceta = viewModel.compartirReceta,
+        onCompartirChange = { viewModel.actualizarCompartirReceta(it) },
+        recetaSecreta = viewModel.recetaSecreta,
+        onSecretaChange = { viewModel.actualizarRecetaSecreta(it) },
+        enlaceFuenteUrl = viewModel.enlaceFuenteUrl,
+        onUrlChange = { viewModel.actualizarEnlaceFuente(it) },
+        fotoDrawableRes = viewModel.fotoDrawableRes,
+        fotoUri = viewModel.fotoUri,
+        onFotoLoadError = { viewModel.actualizarFotoSeleccionada(null) },
+        onSubirFotoClick = seleccionarFoto,
+        errorGeneral = viewModel.errorGeneral,
+        errorNombre = viewModel.errorNombre,
+        errorDescripcion = viewModel.errorDescripcion,
+        errorIngredientes = viewModel.errorIngredientes,
+        errorPasos = viewModel.errorPasos,
+        errorEtiquetas = viewModel.errorEtiquetas,
+        errorEnlaceFuente = viewModel.errorEnlaceFuente,
+        errorFoto = viewModel.errorFoto,
+        onVolverClick = onVolverClick,
+        onNavigateToPerfil = onNavigateToPerfil,
+        onGuardarClick = {
+            val idUsuarioInt = usuario.id.toIntOrNull() ?: 1
+            viewModel.guardarReceta(idUsuario = idUsuarioInt) { exito ->
+                if (exito) {
+                    onGuardarExitoso()
                 }
             }
         }
-    }
-    val seleccionarFoto = { selectorFoto.launch(arrayOf("image/*")) }
+    )
+}
 
+@Composable
+fun PantallaAgregarEditarRecetaContent(
+    usuario: Usuario = usuarioDefault,
+    esEdicion: Boolean = false,
+    nombreReceta: String = "",
+    onNombreChange: (String) -> Unit = {},
+    descripcionReceta: String = "",
+    onDescripcionChange: (String) -> Unit = {},
+    listaIngredientesState: List<IngredienteItem> = emptyList(),
+    onAddIngrediente: (IngredienteItem) -> Boolean = { true },
+    onDeleteIngrediente: (IngredienteItem) -> Unit = {},
+    listaPasosState: List<String> = emptyList(),
+    onAddPaso: (String) -> Boolean = { true },
+    onUpdatePaso: (Int, String) -> Unit = { _, _ -> },
+    onDeletePaso: (Int) -> Unit = {},
+    etiquetasSeleccionadasState: List<String> = emptyList(),
+    onToggleEtiqueta: (String) -> Unit = {},
+    onAddCustomEtiqueta: (String) -> Boolean = { true },
+    compartirReceta: Boolean = true,
+    onCompartirChange: (Boolean) -> Unit = {},
+    recetaSecreta: Boolean = false,
+    onSecretaChange: (Boolean) -> Unit = {},
+    enlaceFuenteUrl: String = "",
+    onUrlChange: (String) -> Unit = {},
+    fotoDrawableRes: Int? = null,
+    fotoUri: String? = null,
+    onFotoLoadError: () -> Unit = {},
+    onSubirFotoClick: () -> Unit = {},
+    errorGeneral: String? = null,
+    errorNombre: String? = null,
+    errorDescripcion: String? = null,
+    errorIngredientes: String? = null,
+    errorPasos: String? = null,
+    errorEtiquetas: String? = null,
+    errorEnlaceFuente: String? = null,
+    errorFoto: String? = null,
+    onVolverClick: () -> Unit = {},
+    onNavigateToPerfil: () -> Unit = {},
+    onGuardarClick: () -> Unit = {}
+) {
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
         topBar = {
@@ -116,7 +188,7 @@ fun PantallaAgregarEditarReceta(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                viewModel.errorGeneral?.let { errorMsg ->
+                errorGeneral?.let { errorMsg ->
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                         shape = MaterialTheme.shapes.medium,
@@ -144,26 +216,27 @@ fun PantallaAgregarEditarReceta(
                         ) {
                             InformacionBasicaReceta(
                                 nombre = nombreReceta,
-                                onNombreChange = { viewModel.actualizarNombre(it) },
+                                onNombreChange = onNombreChange,
                                 descripcion = descripcionReceta,
-                                onDescripcionChange = { viewModel.actualizarDescripcion(it) }
+                                onDescripcionChange = onDescripcionChange
                             )
-                            viewModel.errorNombre?.let { MensajeErrorCampo(it) }
-                            viewModel.errorDescripcion?.let { MensajeErrorCampo(it) }
+                            errorNombre?.let { MensajeErrorCampo(it) }
+                            errorDescripcion?.let { MensajeErrorCampo(it) }
 
                             ListaIngredientes(
                                 ingredientes = listaIngredientesState,
-                                onAddIngrediente = { viewModel.agregarIngrediente(it) },
-                                onDeleteIngrediente = { viewModel.eliminarIngrediente(it) }
+                                onAddIngrediente = { onAddIngrediente(it) },
+                                onDeleteIngrediente = onDeleteIngrediente
                             )
-                            viewModel.errorIngredientes?.let { MensajeErrorCampo(it) }
+                            errorIngredientes?.let { MensajeErrorCampo(it) }
 
                             PasosPreparacion(
                                 pasos = listaPasosState,
-                                onAddPaso = { viewModel.agregarPaso(it) },
-                                onDeletePaso = { viewModel.eliminarPaso(it) }
+                                onAddPaso = { onAddPaso(it) },
+                                onUpdatePaso = onUpdatePaso,
+                                onDeletePaso = onDeletePaso
                             )
-                            viewModel.errorPasos?.let { MensajeErrorCampo(it) }
+                            errorPasos?.let { MensajeErrorCampo(it) }
                         }
 
                         // Columna Derecha: Foto, Etiquetas, Enlace y Privacidad
@@ -174,29 +247,29 @@ fun PantallaAgregarEditarReceta(
                             FotoPlatillo(
                                 fotoDrawableRes = fotoDrawableRes,
                                 fotoUri = fotoUri,
-                                onFotoLoadError = { viewModel.actualizarFotoSeleccionada(null) },
-                                onSubirFotoClick = seleccionarFoto
+                                onFotoLoadError = onFotoLoadError,
+                                onSubirFotoClick = onSubirFotoClick
                             )
-                            viewModel.errorFoto?.let { MensajeErrorCampo(it) }
+                            errorFoto?.let { MensajeErrorCampo(it) }
 
                             EtiquetasReceta(
                                 etiquetasSeleccionadas = etiquetasSeleccionadasState,
-                                onToggleEtiqueta = { viewModel.alternarEtiqueta(it) },
-                                onAddCustomEtiqueta = { viewModel.agregarEtiquetaPersonalizada(it) }
+                                onToggleEtiqueta = onToggleEtiqueta,
+                                onAddCustomEtiqueta = { onAddCustomEtiqueta(it) }
                             )
-                            viewModel.errorEtiquetas?.let { MensajeErrorCampo(it) }
+                            errorEtiquetas?.let { MensajeErrorCampo(it) }
 
                             EnlaceFuente(
                                 url = enlaceFuenteUrl,
-                                onUrlChange = { viewModel.actualizarEnlaceFuente(it) }
+                                onUrlChange = onUrlChange
                             )
-                            viewModel.errorEnlaceFuente?.let { MensajeErrorCampo(it) }
+                            errorEnlaceFuente?.let { MensajeErrorCampo(it) }
 
                             ConfiguracionPrivacidad(
                                 compartirReceta = compartirReceta,
-                                onCompartirChange = { viewModel.actualizarCompartirReceta(it) },
+                                onCompartirChange = onCompartirChange,
                                 recetaSecreta = recetaSecreta,
-                                onSecretaChange = { viewModel.actualizarRecetaSecreta(it) }
+                                onSecretaChange = onSecretaChange
                             )
                         }
                     }
@@ -206,114 +279,71 @@ fun PantallaAgregarEditarReceta(
                     // 2. NOMBRE DE LA RECETA Y DESCRIPCIÓN BREVE
                     InformacionBasicaReceta(
                         nombre = nombreReceta,
-                        onNombreChange = { viewModel.actualizarNombre(it) },
+                        onNombreChange = onNombreChange,
                         descripcion = descripcionReceta,
-                        onDescripcionChange = { viewModel.actualizarDescripcion(it) }
+                        onDescripcionChange = onDescripcionChange
                     )
-                    viewModel.errorNombre?.let { MensajeErrorCampo(it) }
-                    viewModel.errorDescripcion?.let { MensajeErrorCampo(it) }
+                    errorNombre?.let { MensajeErrorCampo(it) }
+                    errorDescripcion?.let { MensajeErrorCampo(it) }
 
                     // 3. INGREDIENTES
                     ListaIngredientes(
                         ingredientes = listaIngredientesState,
-                        onAddIngrediente = { viewModel.agregarIngrediente(it) },
-                        onDeleteIngrediente = { viewModel.eliminarIngrediente(it) }
+                        onAddIngrediente = { onAddIngrediente(it) },
+                        onDeleteIngrediente = onDeleteIngrediente
                     )
-                    viewModel.errorIngredientes?.let { MensajeErrorCampo(it) }
+                    errorIngredientes?.let { MensajeErrorCampo(it) }
 
                     // 4. PASOS DE PREPARACIÓN
                     PasosPreparacion(
                         pasos = listaPasosState,
-                        onAddPaso = { viewModel.agregarPaso(it) },
-                        onDeletePaso = { viewModel.eliminarPaso(it) }
+                        onAddPaso = { onAddPaso(it) },
+                        onUpdatePaso = onUpdatePaso,
+                        onDeletePaso = onDeletePaso
                     )
-                    viewModel.errorPasos?.let { MensajeErrorCampo(it) }
+                    errorPasos?.let { MensajeErrorCampo(it) }
 
                     // 5. FOTO DEL PLATILLO
                     FotoPlatillo(
                         fotoDrawableRes = fotoDrawableRes,
                         fotoUri = fotoUri,
-                        onFotoLoadError = { viewModel.actualizarFotoSeleccionada(null) },
-                        onSubirFotoClick = seleccionarFoto
+                        onFotoLoadError = onFotoLoadError,
+                        onSubirFotoClick = onSubirFotoClick
                     )
-                    viewModel.errorFoto?.let { MensajeErrorCampo(it) }
+                    errorFoto?.let { MensajeErrorCampo(it) }
 
                     // 6. ETIQUETAS DE LA RECETA
                     EtiquetasReceta(
                         etiquetasSeleccionadas = etiquetasSeleccionadasState,
-                        onToggleEtiqueta = { viewModel.alternarEtiqueta(it) },
-                        onAddCustomEtiqueta = { viewModel.agregarEtiquetaPersonalizada(it) }
+                        onToggleEtiqueta = onToggleEtiqueta,
+                        onAddCustomEtiqueta = { onAddCustomEtiqueta(it) }
                     )
-                    viewModel.errorEtiquetas?.let { MensajeErrorCampo(it) }
+                    errorEtiquetas?.let { MensajeErrorCampo(it) }
 
                     // 7. ENLACE A LA FUENTE ORIGINAL
                     EnlaceFuente(
                         url = enlaceFuenteUrl,
-                        onUrlChange = { viewModel.actualizarEnlaceFuente(it) }
+                        onUrlChange = onUrlChange
                     )
-                    viewModel.errorEnlaceFuente?.let { MensajeErrorCampo(it) }
+                    errorEnlaceFuente?.let { MensajeErrorCampo(it) }
 
                     // 8. CONFIGURACIÓN DE PRIVACIDAD (COMPARTIR Y SECTETA)
                     ConfiguracionPrivacidad(
                         compartirReceta = compartirReceta,
-                        onCompartirChange = { viewModel.actualizarCompartirReceta(it) },
+                        onCompartirChange = onCompartirChange,
                         recetaSecreta = recetaSecreta,
-                        onSecretaChange = { viewModel.actualizarRecetaSecreta(it) }
+                        onSecretaChange = onSecretaChange
                     )
                 }
 
-                // 9. BOTÓN DE GUARDAR Y DESCARTAR CAMBIOS
+                // 9. BOTÓN DE GUARDAR
                 AccionesGuardado(
-                    onGuardarClick = {
-                        viewModel.guardarReceta(usuario.id.toIntOrNull() ?: 0) { exito ->
-                            if (exito) onGuardarExitoso()
-                        }
-                    },
-                    onDescartarClick = {
-                        onVolverClick()
-                    }
+                    onGuardarClick = onGuardarClick
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
-    }
-}
-
-private fun obtenerUriPersistente(context: Context, uri: Uri): String {
-    try {
-        context.contentResolver.takePersistableUriPermission(
-            uri,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION
-        )
-        return uri.toString()
-    } catch (_: SecurityException) {
-        return copiarFotoAlAlmacenamientoPrivado(context, uri)
-    } catch (_: IllegalArgumentException) {
-        return copiarFotoAlAlmacenamientoPrivado(context, uri)
-    }
-}
-
-private fun copiarFotoAlAlmacenamientoPrivado(context: Context, uri: Uri): String {
-    val directorio = File(context.filesDir, "fotos_recetas")
-    if (!directorio.exists() && !directorio.mkdirs()) {
-        throw IOException("No se pudo crear el directorio de fotos")
-    }
-
-    val archivo = File(directorio, "${UUID.randomUUID()}.img")
-    try {
-        val entrada = context.contentResolver.openInputStream(uri)
-            ?: throw IOException("No se pudo abrir la imagen seleccionada")
-        entrada.use { input ->
-            archivo.outputStream().use { output -> input.copyTo(output) }
-        }
-        return Uri.fromFile(archivo).toString()
-    } catch (error: IOException) {
-        archivo.delete()
-        throw error
-    } catch (error: SecurityException) {
-        archivo.delete()
-        throw error
     }
 }
 
@@ -330,10 +360,10 @@ private fun MensajeErrorCampo(mensaje: String) {
     )
 }
 
-//@Preview(showBackground = true)
-//@Composable
-//fun PantallaAgregarEditarRecetaPreview() {
-//    SaborioTheme {
-//        PantallaAgregarEditarReceta()
-//    }
-//}
+@Preview(showBackground = true)
+@Composable
+fun PantallaAgregarEditarRecetaPreview() {
+    SaborioTheme {
+        PantallaAgregarEditarRecetaContent()
+    }
+}
