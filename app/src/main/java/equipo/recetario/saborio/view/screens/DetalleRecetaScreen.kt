@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.RecetaPrueba
-import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Ingrediente
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
@@ -756,10 +755,10 @@ private fun RatingStars(
 }
 
 
-@Preview(showBackground = true)
-@Composable
-fun preview() {
-    detalleRecetaScreen(
-        usuarioMuestra, RecetaPrueba, true, viewModel()
-    )
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun preview() {
+//    detalleRecetaScreen(
+//        usuarioMuestra, RecetaPrueba, true, viewModel()
+//    )
+//}

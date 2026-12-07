@@ -6,7 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import equipo.recetario.saborio.model.data.AuthRepository
+import equipo.recetario.saborio.model.data.InteraccionesRemoteDataSource
 import equipo.recetario.saborio.model.data.database.SaborioDatabase
+import equipo.recetario.saborio.model.data.RecetasRemoteDataSource
+import equipo.recetario.saborio.model.data.RecetasRepository
 import equipo.recetario.saborio.model.data.database.entities.CalificacionEntity
 import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
@@ -14,6 +18,9 @@ import equipo.recetario.saborio.model.data.database.mappers.toDomain
 import equipo.recetario.saborio.model.data.filtrarPorEtiqueta
 import equipo.recetario.saborio.model.domain.Receta
 import java.text.Normalizer
+import com.google.firebase.firestore.ListenerRegistration
+import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
+import equipo.recetario.saborio.model.data.UsuariosRemoteDataSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +37,22 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
     private val recetaConsultaDao = database.recetaConsultaDao()
     private val guardadosDao = database.guardadosDao()
     private val calificacionDao = database.calificacionDao()
+    private val usuarioDao = database.usuarioDao()
+    private var listenerGuardados: ListenerRegistration? = null
+    private val listenersCalificaciones = mutableMapOf<Int, ListenerRegistration>()
+    private val authRepository = AuthRepository()
+    private val interaccionesRemote = InteraccionesRemoteDataSource()
+    private val recetasRepository = RecetasRepository(
+        recetaDao = database.recetaDao(),
+        usuarioDao = usuarioDao,
+        remoto = RecetasRemoteDataSource()
+    )
+
+    init {
+        viewModelScope.launch {
+            recetasRepository.observarPublicas().collect { }
+        }
+    }
 
     val etiquetasDisponibles: StateFlow<List<EtiquetaEntity>> =
         database.etiquetaDao()
@@ -110,6 +133,7 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun cargarRecetas(pestana: String, idUsuario: Int) {
+        iniciarSincronizacionInteracciones(idUsuario)
         pestanaActual = pestana
         idUsuarioActual = idUsuario
         textoBusqueda = ""
@@ -117,8 +141,74 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
         observadorRecetas = viewModelScope.launch {
             observarTodasLasRecetas(idUsuario).collect { recetas ->
                 todasLasRecetas = recetas
+                iniciarSincronizacionCalificaciones(recetas)
                 actualizarListaVisible()
             }
+        }
+    }
+
+    private fun iniciarSincronizacionInteracciones(idUsuarioLocal: Int) {
+        val uidFirebase = authRepository.usuarioActual?.uid ?: return
+
+        listenerGuardados?.remove()
+        listenerGuardados = interaccionesRemote.escucharGuardados(uidFirebase) { idsGuardados ->
+            viewModelScope.launch {
+                guardadosDao.eliminarTodosPorUsuario(idUsuarioLocal)
+                idsGuardados.forEach { idReceta ->
+                    guardadosDao.agregarRecetaGuardada(
+                        RecetaGuardadaEntity(
+                            idUsuario = idUsuarioLocal,
+                            idReceta = idReceta
+                        )
+                    )
+                }
+            }
+        }
+
+        iniciarSincronizacionCalificaciones(todasLasRecetas)
+    }
+
+    private fun iniciarSincronizacionCalificaciones(recetas: List<Receta>) {
+        val idsActuales = recetas.mapNotNull { it.id.toIntOrNull() }.toSet()
+        listenersCalificaciones.keys.filter { it !in idsActuales }.forEach { id ->
+            listenersCalificaciones.remove(id)?.remove()
+        }
+
+        recetas.forEach { receta ->
+            val idReceta = receta.id.toIntOrNull() ?: return@forEach
+            if (idReceta in listenersCalificaciones) return@forEach
+            val listener = interaccionesRemote.escucharCalificaciones(idReceta) { calificaciones ->
+                viewModelScope.launch {
+                    calificacionDao.eliminarCalificacionesReceta(idReceta)
+
+                    calificaciones.forEach { (uid, puntuacion) ->
+                        var usuario = usuarioDao.obtenerPorUid(uid)
+                        if (usuario == null) {
+                            val perfil = UsuariosRemoteDataSource().obtener(uid)
+                            val nuevoUsuario = UsuarioEntity(
+                                uidFirebase = uid,
+                                nombre = perfil?.nombre?.ifBlank { "Usuario" } ?: "Usuario",
+                                correo = perfil?.correo.orEmpty(),
+                                fechaNacimiento = perfil?.fechaNacimiento.orEmpty(),
+                                genero = perfil?.genero.orEmpty(),
+                                fotoPerfil = perfil?.fotoPerfil?.ifBlank { "avatar_default" } ?: "avatar_default",
+                                descripcionUsuario = perfil?.descripcionUsuario ?: "Hola! Estoy usando Saborío!"
+                            )
+                            usuario = nuevoUsuario.copy(id = usuarioDao.registrarUsuario(nuevoUsuario).toInt())
+                        }
+
+                        val usuarioSincronizado = usuario ?: return@launch
+                        calificacionDao.calificar(
+                            CalificacionEntity(
+                                idUsuario = usuarioSincronizado.id,
+                                idReceta = idReceta,
+                                puntuacion = puntuacion
+                            )
+                        )
+                    }
+                }
+            }
+            listenersCalificaciones[idReceta] = listener
         }
     }
 
@@ -148,13 +238,23 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
     fun cambiarEstadoGuardado(idUsuario: Int, receta: Receta) {
         val idReceta = receta.id.toIntOrNull() ?: return
         viewModelScope.launch {
+            val uidFirebase = authRepository.usuarioActual?.uid ?: return@launch
             val guardadoId = guardadosDao.obtenerIdRecetaGuardada(idUsuario, idReceta)
+
             if (guardadoId != null) {
                 guardadosDao.eliminarPorUsuarioYReceta(idUsuario, idReceta)
+                try {
+                    interaccionesRemote.eliminarRecetaGuardada(uidFirebase, idReceta)
+                } catch (_: Exception) {
+                }
             } else {
                 guardadosDao.agregarRecetaGuardada(
                     RecetaGuardadaEntity(idUsuario = idUsuario, idReceta = idReceta)
                 )
+                try {
+                    interaccionesRemote.guardarRecetaGuardada(uidFirebase, idReceta)
+                } catch (_: Exception) {
+                }
             }
         }
     }
@@ -162,9 +262,14 @@ class RecetasViewModel(application: Application) : AndroidViewModel(application)
     fun calificar(idUsuario: Int, receta: Receta, puntuacion: Int) {
         val idReceta = receta.id.toIntOrNull() ?: return
         viewModelScope.launch {
+            val uidFirebase = authRepository.usuarioActual?.uid ?: return@launch
             calificacionDao.calificar(
                 CalificacionEntity(idUsuario = idUsuario, idReceta = idReceta, puntuacion = puntuacion)
             )
+            try {
+                interaccionesRemote.guardarCalificacion(uidFirebase, idReceta, puntuacion)
+            } catch (_: Exception) {
+            }
         }
     }
 

@@ -21,7 +21,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.SaborioTheme
@@ -29,7 +28,7 @@ import equipo.recetario.saborio.ui.theme.SaborioTheme
 @Composable
 fun BarraSuperiorAnadirReceta(
     titulo: String = "Crear Receta",
-    usuario: Usuario = usuarioMuestra,
+    usuario: Usuario,
     onVolverClick: () -> Unit = {},
     onNavigateToPerfil: () -> Unit = {}
 ) {
@@ -78,15 +77,15 @@ fun BarraSuperiorAnadirReceta(
     }
 }
 
-@Composable
-@Preview(showBackground = true)
-fun BarraSuperiorAnadirRecetaPreview() {
-    SaborioTheme {
-        BarraSuperiorAnadirReceta(
-            titulo = "Crear Receta",
-            usuario = usuarioMuestra,
-            onVolverClick = {},
-            onNavigateToPerfil = {}
-        )
-    }
-}
+//@Composable
+//@Preview(showBackground = true)
+//fun BarraSuperiorAnadirRecetaPreview() {
+//    SaborioTheme {
+//        BarraSuperiorAnadirReceta(
+//            titulo = "Crear Receta",
+//            usuario = usuarioMuestra,
+//            onVolverClick = {},
+//            onNavigateToPerfil = {}
+//        )
+//    }
+//}

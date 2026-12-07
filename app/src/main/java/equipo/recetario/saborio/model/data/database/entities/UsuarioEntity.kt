@@ -7,12 +7,15 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "Usuarios",
-    indices = [Index(value = ["correoUsuario"], unique = true)]
+    indices = [Index(value = ["uidFirebase"], unique = true)]
 )
 data class UsuarioEntity(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "idUsuario")
     val id: Int = 0,
+
+    @ColumnInfo(name = "uidFirebase")
+    val uidFirebase: String,
 
     @ColumnInfo(name = "nombreUsuario")
     val nombre: String,
@@ -25,9 +28,6 @@ data class UsuarioEntity(
 
     @ColumnInfo(name = "generoUsuario")
     val genero: String,
-
-    @ColumnInfo(name = "passwordUsuario")
-    val password: String,
 
     @ColumnInfo(name = "fotoPerfilUsuario")
     val fotoPerfil: String,

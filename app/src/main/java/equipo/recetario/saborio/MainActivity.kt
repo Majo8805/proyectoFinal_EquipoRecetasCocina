@@ -56,6 +56,12 @@ class MainActivity : FragmentActivity() {
                         )
                     }
                 }
+                AppNavHost(
+                    modoOscuro = modoOscuro,
+                    onModoOscuroChange = { activo ->
+                        usuarioViewModel.cambiarModoOscuro(activo)
+                    }
+                )
             }
         }
     }

@@ -23,17 +23,31 @@ fun AppNavHost(
     usuarioViewModel: UsuarioViewModel,
     modoOscuro: Boolean = false,
     onModoOscuroChange: (Boolean) -> Unit = {}
+    modoOscuro: Boolean = false, onModoOscuroChange: (Boolean) -> Unit = {}
 ) {
+    val usuarioViewModel: UsuarioViewModel = viewModel()
+
+    if (!usuarioViewModel.sesionCargada) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        )
+        return
+    }
+
     val navController = rememberNavController()
-    val destinoInicial = remember {
-        if (sesionActiva) VerMisRecetas else VerLogin
+    var usuarioSesion by remember { mutableStateOf(usuarioViewModel.usuarioActivo) }
+
+    val destinoInicial = remember<Any> {
+        if (usuarioViewModel.usuarioActivo != null) VerMisRecetas else VerLogin
     }
 
     NavHost(navController = navController, startDestination = destinoInicial) {
         composable<VerLogin> {
             LoginScreen(
-                usuarioViewModel = usuarioViewModel,
-                onLoginClick = {
+                onLoginClick = { usuarioAutenticado ->
+                    usuarioSesion = usuarioAutenticado
                     navController.navigate(VerMisRecetas) {
                         popUpTo<VerLogin> { inclusive = true }
                     }
@@ -41,54 +55,56 @@ fun AppNavHost(
             )
         }
         composable<VerMisRecetas> {
-            PrincipalScreen(
-                usuario = usuario,
-                pestana = "Inicio",
-                onNavigateToInicio = {},
-                onNavigateToExplorar = { navController.navigate(VerExplorar) },
-                onNavigateToGuardadas = { navController.navigate(VerGuardadas) },
-                onNavigateToPerfil = { navController.navigate(VerPerfil) },
-                onNavigateToAgregarReceta = {
-                    navController.navigate(VerAgregarEditarReceta())
-                },
-                onRecetaClick = { receta ->
-                    navController.navigate(VerDetalleReceta(receta.id))
-                }
-            )
+            val usuarioActual = usuarioSesion ?: return@composable
+            PrincipalScreen(usuarioActual, "Inicio", onNavigateToInicio = { }, onNavigateToExplorar = {
+                navController.navigate(VerExplorar)
+            }, onNavigateToGuardadas = {
+                navController.navigate(VerGuardadas)
+            }, onNavigateToPerfil = {
+                navController.navigate(VerPerfil)
+            }, onNavigateToAgregarReceta = {
+                navController.navigate(VerAgregarEditarReceta())
+            }, onRecetaClick = { receta ->
+                navController.navigate(
+                    VerDetalleReceta(receta.id, true)
+                )
+            })
         }
         composable<VerExplorar> {
+            val usuarioActual = usuarioSesion ?: return@composable
             PrincipalScreen(
-                usuario = usuario,
-                pestana = "Explorar",
+                usuarioActual,
+                "Explorar",
                 onNavigateToInicio = { navController.navigate(VerMisRecetas) },
-                onNavigateToExplorar = {},
+                onNavigateToExplorar = { },
                 onNavigateToGuardadas = { navController.navigate(VerGuardadas) },
                 onNavigateToPerfil = { navController.navigate(VerPerfil) },
-                onNavigateToAgregarReceta = {
-                    navController.navigate(VerAgregarEditarReceta())
-                },
+                onNavigateToAgregarReceta = { navController.navigate(VerAgregarEditarReceta()) },
                 onRecetaClick = { receta ->
-                    navController.navigate(VerDetalleReceta(receta.id))
-                }
-            )
+                    navController.navigate(
+                        VerDetalleReceta(receta.id, false)
+                    )
+                })
         }
         composable<VerGuardadas> {
+            val usuarioActual = usuarioSesion ?: return@composable
             PrincipalScreen(
-                usuario = usuario,
-                pestana = "Guardadas",
+                usuarioActual,
+                "Guardadas",
                 onNavigateToInicio = { navController.navigate(VerMisRecetas) },
                 onNavigateToExplorar = { navController.navigate(VerExplorar) },
-                onNavigateToGuardadas = {},
+                onNavigateToGuardadas = { },
                 onNavigateToPerfil = { navController.navigate(VerPerfil) },
-                onNavigateToAgregarReceta = {
-                    navController.navigate(VerAgregarEditarReceta())
-                },
+                onNavigateToAgregarReceta = { navController.navigate(VerAgregarEditarReceta()) },
                 onRecetaClick = { receta ->
-                    navController.navigate(VerDetalleReceta(receta.id))
+                    navController.navigate(
+                        VerDetalleReceta(receta.id, false)
+                    )
                 }
             )
         }
         composable<VerDetalleReceta> { backStackEntry ->
+            val usuarioActual = usuarioSesion ?: return@composable
             val ruta = backStackEntry.toRoute<VerDetalleReceta>()
             DetalleRecetaRoute(
                 usuario = usuario,
@@ -102,31 +118,31 @@ fun AppNavHost(
             )
         }
         composable<VerPerfil> {
+            val usuarioActual = usuarioSesion ?: return@composable
             PerfilScreen(
-                usuario = usuario,
+                usuarioActual,
                 onNavigateToInicio = { navController.navigate(VerMisRecetas) },
                 onNavigateToExplorar = { navController.navigate(VerExplorar) },
                 onNavigateToGuardadas = { navController.navigate(VerGuardadas) },
-                onNavigateToPerfil = {},
-                onNavigateToAgregarReceta = {
-                    navController.navigate(VerAgregarEditarReceta())
-                },
+                onNavigateToPerfil = { },
+                onNavigateToAgregarReceta = { navController.navigate(VerAgregarEditarReceta()) },
                 onEditarClick = { navController.navigate(VerEditarPerfil) },
                 onDesbloquearClick = { navController.navigate(VerRecetasSecretas) },
                 onCerrarSesionClick = {
+                    usuarioViewModel.logout()
                     navController.navigate(VerLogin) {
                         popUpTo(0) { inclusive = true }
                     }
                 },
                 modoOscuro = modoOscuro,
-                onModoOscuroChange = onModoOscuroChange,
-                usuarioViewModel = usuarioViewModel
+                onModoOscuroChange = onModoOscuroChange
             )
         }
         composable<VerAgregarEditarReceta> { backStackEntry ->
+            val usuarioActual = usuarioSesion ?: return@composable
             val ruta = backStackEntry.toRoute<VerAgregarEditarReceta>()
             PantallaAgregarEditarReceta(
-                usuario = usuario,
+                usuario = usuarioActual,
                 recetaId = ruta.recetaId,
                 esEdicion = ruta.esEdicion,
                 onVolverClick = { navController.popBackStack() },
@@ -135,21 +151,34 @@ fun AppNavHost(
             )
         }
         composable<VerEditarPerfil> {
+            val usuarioActual = usuarioSesion ?: return@composable
             EditarPerfilScreen(
-                usuario = usuario,
-                onGuardarClick = { navController.popBackStack() },
-                onCancelarClick = { navController.popBackStack() },
-                usuarioViewModel = usuarioViewModel
+                usuarioActual,
+                onGuardarClick = { actualizado ->
+                    usuarioViewModel.actualizarUsuario(actualizado) { exito ->
+                        if (exito) {
+                            usuarioSesion = actualizado
+                            navController.popBackStack()
+                        }
+                    }
+                },
+                onCancelarClick = { navController.popBackStack() }
             )
         }
         composable<VerRecetasSecretas> {
-            RecetasSecretasRoute(
-                usuario = usuario,
+            val usuarioActual = usuarioSesion ?: return@composable
+            val recetasViewModel: RecetasViewModel = viewModel()
+            val idUsuario = usuarioActual.id.toIntOrNull() ?: 0
+            val secretas by remember(idUsuario) {
+                recetasViewModel.observarRecetasSecretas(idUsuario)
+            }.collectAsState(initial = emptyList())
+
+            RecetasSecretasScreen(
+                recetas = secretas,
                 onRecetaClick = { receta ->
-                    navController.navigate(VerDetalleReceta(receta.id))
+                    navController.navigate(VerDetalleReceta(receta.id, false))
                 },
-                onVolverClick = { navController.popBackStack() }
-            )
+                onVolverClick = { navController.popBackStack() })
         }
     }
 }

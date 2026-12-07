@@ -30,7 +30,7 @@ import equipo.recetario.saborio.model.data.database.dao.UsuarioDao
         CalificacionEntity::class,
         RecetaGuardadaEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class SaborioDatabase : RoomDatabase() {
@@ -57,7 +57,6 @@ abstract class SaborioDatabase : RoomDatabase() {
                     SaborioDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addCallback(SaborioDatabaseCallback(context.applicationContext))
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

@@ -109,10 +109,10 @@ fun EditarPerfilScreen(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun EditarPerfilScreenPreview() {
-    SaborioTheme {
-        EditarPerfilScreen(usuarioMuestra, {}, {})
-    }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun EditarPerfilScreenPreview() {
+//    SaborioTheme {
+//        EditarPerfilScreen(usuarioMuestra, {}, {})
+//    }
+//}
