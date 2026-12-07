@@ -42,12 +42,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.RecetaPrueba
 import equipo.recetario.saborio.model.domain.Ingrediente
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
@@ -717,11 +715,3 @@ private fun RatingStars(
     }
 }
 
-
-//@Preview(showBackground = true)
-//@Composable
-//fun preview() {
-//    detalleRecetaScreen(
-//        usuarioMuestra, RecetaPrueba, true, viewModel()
-//    )
-//}
