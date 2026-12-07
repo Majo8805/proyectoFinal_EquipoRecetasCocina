@@ -7,5 +7,6 @@ data class Usuario(
     val fechaNacimiento: String,
     val genero: String,
     val fotoPerfil: Int,
-    val descripcionUsuario: String = "Hola! Estoy usando Saborío!"
+    val descripcionUsuario: String = "Hola! Estoy usando Saborío!",
+    val fotoUri: String? = null
 )

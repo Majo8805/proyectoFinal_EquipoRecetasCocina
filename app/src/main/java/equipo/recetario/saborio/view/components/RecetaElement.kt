@@ -34,12 +34,10 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.RecetaPrueba
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.ui.theme.Brown
 import equipo.recetario.saborio.ui.theme.DarkBackground
@@ -220,16 +218,4 @@ fun EtiquetaTag(
             )
         )
     }
-}
-
-
-@Preview(showBackground = true)
-@Composable
-fun RecetaElementPreview() {
-    RecetaElement(
-        RecetaPrueba,
-        true,
-        {},
-        {}
-    )
 }

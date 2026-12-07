@@ -22,6 +22,7 @@ import equipo.recetario.saborio.ui.theme.*
 fun PasosPreparacion(
     pasos: List<String>,
     onAddPaso: (String) -> Unit,
+    onUpdatePaso: (Int, String) -> Unit = { _, _ -> },
     onDeletePaso: (Int) -> Unit
 ) {
     var nuevoPasoText by remember { mutableStateOf("") }
@@ -145,11 +146,23 @@ fun PasosPreparacion(
                             }
                         }
 
-                        Text(
-                            text = paso,
-                            style = MaterialTheme.typography.bodyMedium.copy(
+                        OutlinedTextField(
+                            value = paso,
+                            onValueChange = { nuevoTexto -> onUpdatePaso(index, nuevoTexto) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            textStyle = LocalTextStyle.current.copy(
+                                fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 lineHeight = 20.sp
+                            ),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.recipeInput,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.recipeInput,
+                                focusedBorderColor = Orange,
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }

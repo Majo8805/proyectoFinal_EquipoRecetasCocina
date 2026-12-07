@@ -1,117 +1,201 @@
 package equipo.recetario.saborio.view.screens
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.SaborioTheme
-import equipo.recetario.saborio.utilities.contextViewModel
-import equipo.recetario.saborio.viewModel.UsuarioViewModel
 
 @Composable
 fun EditarPerfilScreen(
     usuario: Usuario,
     onGuardarClick: (Usuario) -> Unit,
-    onCancelarClick: () -> Unit,
-    usuarioViewModel: UsuarioViewModel = contextViewModel { UsuarioViewModel(it) }
+    onCancelarClick: () -> Unit
 ) {
     var nombre by remember { mutableStateOf(usuario.nombre) }
     var descripcion by remember { mutableStateOf(usuario.descripcionUsuario) }
     var fechaNacimiento by remember { mutableStateOf(usuario.fechaNacimiento) }
     var genero by remember { mutableStateOf(usuario.genero) }
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-      Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-      ) {
-        Text("Editar datos personales", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        OutlinedTextField(
-            value = nombre,
-            onValueChange = { nombre = it },
-            label = { Text("Nombre") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = descripcion,
-            onValueChange = { descripcion = it },
-            label = { Text("Descripción") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = fechaNacimiento,
-            onValueChange = { fechaNacimiento = it},
-            label = { Text("Fecha de nacimiento")},
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = genero,
-            onValueChange = { genero = it},
-            label = { Text("Género")},
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = usuario.correo,
-            onValueChange = {},
-            label = { Text("Correo") },
-            enabled = false,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                enabled = nombre.isNotBlank(),
-                onClick = {
-                    val usuarioActualizado = usuario.copy(
-                        nombre = nombre.trim(),
-                        descripcionUsuario = descripcion.trim(),
-                        fechaNacimiento = fechaNacimiento.trim(),
-                        genero = genero.trim()
-                    )
-                    usuarioViewModel.actualizarUsuario(usuarioActualizado) { exito ->
-                        if (exito) {
-                            onGuardarClick(usuarioActualizado)
-                        }
+    var fotoUri by remember { mutableStateOf(usuario.fotoUri) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val selectorFoto = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val uriPersistente = withContext(Dispatchers.IO) {
+                        obtenerUriPersistenteFotoPerfil(context, uri)
                     }
+                    fotoUri = uriPersistente
+                } catch (_: Exception) {
                 }
-            ) { Text("Guardar") }
-            OutlinedButton(onClick = onCancelarClick) { Text("Cancelar") }
-          }
+            }
+        }
+    }
+
+    val seleccionarFoto = { selectorFoto.launch(arrayOf("image/*")) }
+
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("Editar datos personales", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+
+            // Selector y Foto de Perfil
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.BottomEnd
+            ) {
+                FotoPerfilAvatar(
+                    fotoPerfilRes = usuario.fotoPerfil,
+                    fotoUri = fotoUri,
+                    modifier = Modifier
+                        .size(110.dp)
+                        .clickable { seleccionarFoto() }
+                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Orange)
+                        .clickable { seleccionarFoto() }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.photo_camera_24px),
+                        contentDescription = "Cambiar foto de perfil",
+                        tint = WhiteText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = nombre,
+                onValueChange = { nombre = it },
+                label = { Text("Nombre") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = descripcion,
+                onValueChange = { descripcion = it },
+                label = { Text("Descripción") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = fechaNacimiento,
+                onValueChange = { fechaNacimiento = it },
+                label = { Text("Fecha de nacimiento") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = genero,
+                onValueChange = { genero = it },
+                label = { Text("Género") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = usuario.correo,
+                onValueChange = {},
+                label = { Text("Correo electrónico") },
+                enabled = false,
+                readOnly = true,
+                modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text("El correo electrónico no se puede modificar.") }
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    enabled = nombre.isNotBlank(),
+                    onClick = {
+                        onGuardarClick(
+                            usuario.copy(
+                                nombre = nombre.trim(),
+                                descripcionUsuario = descripcion.trim(),
+                                fechaNacimiento = fechaNacimiento.trim(),
+                                genero = genero.trim(),
+                                fotoUri = fotoUri
+                            )
+                        )
+                    }
+                ) { Text("Guardar") }
+                OutlinedButton(onClick = onCancelarClick) { Text("Cancelar") }
+            }
         }
     }
 }
 
-//@Preview(showBackground = true)
-//@Composable
-//fun EditarPerfilScreenPreview() {
-//    SaborioTheme {
-//        EditarPerfilScreen(usuarioMuestra, {}, {})
-//    }
-//}
+private fun obtenerUriPersistenteFotoPerfil(context: Context, uri: Uri): String {
+    try {
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+        return uri.toString()
+    } catch (_: Exception) {
+        val directorio = File(context.filesDir, "fotos_perfil")
+        if (!directorio.exists() && !directorio.mkdirs()) {
+            throw IOException("No se pudo crear el directorio de fotos de perfil")
+        }
+        val archivo = File(directorio, "${UUID.randomUUID()}.img")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            archivo.outputStream().use { output -> input.copyTo(output) }
+        }
+        return Uri.fromFile(archivo).toString()
+    }
+}

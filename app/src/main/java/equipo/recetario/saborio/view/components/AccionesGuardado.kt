@@ -1,7 +1,6 @@
 package equipo.recetario.saborio.view.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -19,15 +18,13 @@ import equipo.recetario.saborio.ui.theme.*
 
 @Composable
 fun AccionesGuardado(
-    onGuardarClick: () -> Unit,
-    onDescartarClick: () -> Unit
+    onGuardarClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Button(
             onClick = onGuardarClick,
@@ -55,17 +52,5 @@ fun AccionesGuardado(
                 )
             }
         }
-
-        Text(
-            text = "Descartar cambios",
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            ),
-            modifier = Modifier
-                .clickable { onDescartarClick() }
-                .padding(8.dp)
-        )
     }
 }

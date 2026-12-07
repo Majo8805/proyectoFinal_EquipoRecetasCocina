@@ -15,8 +15,8 @@ import equipo.recetario.saborio.model.data.database.entities.CalificacionEntity
 import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.mappers.toDomain
-import equipo.recetario.saborio.model.data.filtrarPorEtiqueta
 import equipo.recetario.saborio.model.domain.Receta
+import equipo.recetario.saborio.utilities.filtrarPorEtiqueta
 import java.text.Normalizer
 import com.google.firebase.firestore.ListenerRegistration
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
