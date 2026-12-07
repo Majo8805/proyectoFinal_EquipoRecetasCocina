@@ -85,9 +85,9 @@ import equipo.recetario.saborio.view.components.BarraInferior
 import equipo.recetario.saborio.view.components.BarraSuperior
 import equipo.recetario.saborio.view.components.ListaRecetas
 import androidx.compose.runtime.collectAsState
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
+import equipo.recetario.saborio.utilities.contextViewModel
 import kotlinx.coroutines.flow.flowOf
 
 @Composable
@@ -103,8 +103,16 @@ fun PerfilScreen(
     onNavigateToAgregarReceta: () -> Unit = {},
     modoOscuro: Boolean = false,
     onModoOscuroChange: (Boolean) -> Unit = {},
-    recetasViewModel: RecetasViewModel? = if (LocalInspectionMode.current) null else viewModel(),
-    usuarioViewModel: UsuarioViewModel? = if (LocalInspectionMode.current) null else viewModel()
+    recetasViewModel: RecetasViewModel? = if (LocalInspectionMode.current) {
+        null
+    } else {
+        contextViewModel { RecetasViewModel(it) }
+    },
+    usuarioViewModel: UsuarioViewModel? = if (LocalInspectionMode.current) {
+        null
+    } else {
+        contextViewModel { UsuarioViewModel(it) }
+    }
 ) {
     val isPreview = LocalInspectionMode.current
     val idUsuario = usuario.id.toIntOrNull() ?: 0
@@ -115,10 +123,6 @@ fun PerfilScreen(
     val misRecetasSecretas by remember(idUsuario, isPreview) {
         if (isPreview || recetasViewModel == null) flowOf(emptyList())
         else recetasViewModel.observarRecetasSecretas(idUsuario)
-    }.collectAsState(initial = emptyList())
-    val idsGuardados by remember(idUsuario, isPreview) {
-        if (isPreview || usuarioViewModel == null) flowOf(emptyList())
-        else usuarioViewModel.idsGuardados
     }.collectAsState(initial = emptyList())
     val actividadMensual by remember(idUsuario, isPreview) {
         if (isPreview || usuarioViewModel == null) flowOf(emptyList())
@@ -207,14 +211,17 @@ fun PerfilScreen(
             )
             TarjetaGraficaDistribucion(
                 recetasPublicas = misRecetas.size,
-                recetasSecretas = misRecetasSecretas.size + idsGuardados.size
+                recetasSecretas = misRecetasSecretas.size
             )
             TituloSeccion("Preferencias de la aplicación")
             TarjetaPreferencias(
                 modoOscuro = modoOscuro,
                 onModoOscuroChange = onModoOscuroChange
             )
-            BotonCerrarSesion(onCerrarSesionClick)
+            BotonCerrarSesion {
+                usuarioViewModel?.logout()
+                onCerrarSesionClick()
+            }
           }
         BarraInferior(
             "Perfil",
@@ -226,6 +233,25 @@ fun PerfilScreen(
         )
     }
 }
+}
+
+@Composable
+fun RecetasSecretasRoute(
+    usuario: Usuario,
+    onRecetaClick: (Receta) -> Unit,
+    onVolverClick: () -> Unit,
+    recetasViewModel: RecetasViewModel = contextViewModel { RecetasViewModel(it) }
+) {
+    val idUsuario = usuario.id.toIntOrNull() ?: 0
+    val recetas by remember(idUsuario) {
+        recetasViewModel.observarRecetasSecretas(idUsuario)
+    }.collectAsState(initial = emptyList())
+
+    RecetasSecretasScreen(
+        recetas = recetas,
+        onRecetaClick = onRecetaClick,
+        onVolverClick = onVolverClick
+    )
 }
 
 @Composable
@@ -295,7 +321,7 @@ fun TarjetaEncabezadoPerfil(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            EncabezadoPerfil(usuario)
+            EncabezadoPerfil(usuario = usuario, onCambiarFotoClick = onEditarClick)
             Spacer(modifier = Modifier.height(16.dp))
             EstadisticasPerfil(recetas = recetas, secretas = secretas)
             Spacer(modifier = Modifier.height(12.dp))
@@ -305,19 +331,18 @@ fun TarjetaEncabezadoPerfil(
 }
 
 @Composable
-fun EncabezadoPerfil(usuario: Usuario) {
+fun EncabezadoPerfil(usuario: Usuario, onCambiarFotoClick: () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
-            Image(
-                painter = painterResource(usuario.fotoPerfil),
-                contentDescription = "Foto de perfil",
-                contentScale = ContentScale.Crop,
+            equipo.recetario.saborio.view.components.FotoPerfilAvatar(
+                fotoPerfilRes = usuario.fotoPerfil,
+                fotoUri = usuario.fotoUri,
                 modifier = Modifier
                     .size(120.dp)
-                    .clip(CircleShape)
+                    .clickable { onCambiarFotoClick() }
             )
             Box(
                 contentAlignment = Alignment.Center,
@@ -325,6 +350,7 @@ fun EncabezadoPerfil(usuario: Usuario) {
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(Orange)
+                    .clickable { onCambiarFotoClick() }
             ) {
                 Icon(
                     painter = painterResource(R.drawable.photo_camera_24px),
@@ -683,8 +709,8 @@ private data class ElementoDistribucion(
 
 @Composable
 fun TarjetaGraficaDistribucion(
-    recetasPublicas: Int = 39,
-    recetasSecretas: Int = 21
+    recetasPublicas: Int = 0,
+    recetasSecretas: Int = 0
 ) {
     Card(
         modifier = Modifier
@@ -729,7 +755,7 @@ fun GraficaDeDonaAnimada(
         ElementoDistribucion("Privadas", privadas, Color(0xFFFF6F43))
     )
 
-    val total = items.sumOf { it.cantidad }.toFloat().coerceAtLeast(1f)
+    val total = items.sumOf { it.cantidad }.toFloat()
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -745,7 +771,11 @@ fun GraficaDeDonaAnimada(
                 val grosor = 18.dp.toPx()
 
                 items.forEach { item ->
-                    val barridoTotal = (item.cantidad / total) * 360f
+                    val barridoTotal = if (total > 0f) {
+                        (item.cantidad / total) * 360f
+                    } else {
+                        0f
+                    }
                     val barridoAnimado = barridoTotal * progreso
 
                     drawArc(
@@ -784,7 +814,11 @@ fun GraficaDeDonaAnimada(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items.forEach { item ->
-                val porcentaje = ((item.cantidad / total) * 100).toInt()
+                val porcentaje = if (total > 0f) {
+                    ((item.cantidad / total) * 100).toInt()
+                } else {
+                    0
+                }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),

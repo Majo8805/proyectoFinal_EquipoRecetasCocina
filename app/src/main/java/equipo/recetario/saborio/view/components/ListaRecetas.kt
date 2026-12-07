@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import equipo.recetario.saborio.model.data.listaRecetas
 import equipo.recetario.saborio.model.domain.Receta
 
 @Composable
@@ -42,7 +41,7 @@ fun ListaRecetas(
 @Composable
 fun ListaRecetasPreview() {
     ListaRecetas(
-        listaRecetas,
+        emptyList(),
         true,
         {},
         {}

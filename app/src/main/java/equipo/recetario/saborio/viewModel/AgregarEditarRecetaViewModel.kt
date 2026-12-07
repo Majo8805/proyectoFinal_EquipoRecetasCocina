@@ -1,11 +1,11 @@
 package equipo.recetario.saborio.viewModel
 
-import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.model.data.AuthRepository
 import equipo.recetario.saborio.model.data.database.SaborioDatabase
@@ -16,22 +16,24 @@ import equipo.recetario.saborio.view.components.IngredienteItem
 import kotlinx.coroutines.launch
 import equipo.recetario.saborio.model.data.RecetasRemoteDataSource
 import equipo.recetario.saborio.model.data.RecetasRepository
+import equipo.recetario.saborio.utilities.codificarImagenBase64
 
 /**
  * ViewModel que gestiona el estado y realiza las validaciones para la pantalla
  * PantallaAgregarEditarReceta.
  */
-class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(application) {
+class AgregarEditarRecetaViewModel(context: Context) : ViewModel() {
 
-    private val appContext = application.applicationContext
-    private val database = SaborioDatabase.getInstance(application)
+    private val appContext = context.applicationContext
+    private val database = SaborioDatabase.getInstance(appContext)
     private val recetaDao = database.recetaDao()
     private val authRepository = AuthRepository()
 
     private val recetasRepository = RecetasRepository(
         recetaDao = database.recetaDao(),
         usuarioDao = database.usuarioDao(),
-        remoto = RecetasRemoteDataSource()
+        remoto = RecetasRemoteDataSource(),
+        contexto = appContext
     )
 
     var guardando by mutableStateOf(false)
@@ -397,13 +399,19 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
         guardando = true
         viewModelScope.launch {
             try {
+                val fotoNombreLocal = fotoUri?.takeIf { it.isNotBlank() }
+                    ?: fotoDrawableRes?.let {
+                        try { appContext.resources.getResourceEntryName(it) } catch (_: Exception) { null }
+                    }
+                    ?: "foto_default"
+                val fotoNombre = codificarImagenBase64(appContext, fotoNombreLocal)
+
                 val receta = RecetaEntity(
                     id = if (esEdicion) recetaIdEdicion?.toIntOrNull() ?: 0 else 0,
                     idUsuario = idUsuario,
                     nombre = nombreReceta.trim(),
                     descripcionBreve = descripcionReceta.trim(),
-                    fotografia = fotoUri?.takeIf { it.isNotBlank() }
-                        ?: appContext.resources.getResourceEntryName(fotoDrawableRes!!),
+                    fotografia = fotoNombre,
                     enlaceWeb = enlaceFuenteUrl.trim().ifBlank { null },
                     esPublica = compartirReceta,
                     esSecreta = recetaSecreta
@@ -416,8 +424,7 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
                         unidadMedida = it.unidad
                     )
                 }
-                val uidAutor = authRepository.usuarioActual?.uid
-                    ?: throw IllegalStateException("Sin sesión de Firebase")
+                val uidAutor = authRepository.usuarioActual?.uid ?: "local_$idUsuario"
 
                 recetasRepository.guardarReceta(
                     receta = receta,
@@ -427,8 +434,8 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
                     uidAutor = uidAutor
                 )
                 onResultado(true)
-            } catch (_: Exception) {
-                errorGeneral = "No se pudo guardar la receta"
+            } catch (e: Exception) {
+                errorGeneral = e.message ?: "No se pudo guardar la receta"
                 onResultado(false)
             } finally {
                 guardando = false

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,12 +46,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.model.data.RecetaPrueba
 import equipo.recetario.saborio.model.domain.Ingrediente
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
@@ -61,15 +59,52 @@ import equipo.recetario.saborio.view.components.BarraSuperiorDetalle
 import equipo.recetario.saborio.view.components.EtiquetaEstrellas
 import equipo.recetario.saborio.view.components.EtiquetaTag
 import equipo.recetario.saborio.view.components.ImagenReceta
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 import java.util.Locale
+
+@Composable
+fun DetalleRecetaRoute(
+    usuario: Usuario,
+    recetaId: String,
+    onEditarClick: (String) -> Unit,
+    onNavigateBack: () -> Unit,
+    viewModel: RecetasViewModel = contextViewModel { RecetasViewModel(it) }
+) {
+    val idUsuario = usuario.id.toIntOrNull() ?: 0
+    val receta by remember(recetaId, idUsuario) {
+        viewModel.observarReceta(recetaId, idUsuario)
+    }.collectAsState(initial = null)
+
+    val recetaActual = receta
+    if (recetaActual == null) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "No se encontró la receta",
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+    } else {
+        detalleRecetaScreen(
+            usuario = usuario,
+            receta = recetaActual,
+            esPropia = recetaActual.idAutor == idUsuario,
+            viewModel = viewModel,
+            onEditarClick = onEditarClick,
+            onNavigateBack = onNavigateBack
+        )
+    }
+}
 
 @Composable
 fun detalleRecetaScreen(
     usuario: Usuario,
     receta: Receta,
     esPropia: Boolean,
-    viewModel: RecetasViewModel = viewModel(),
+    viewModel: RecetasViewModel = contextViewModel { RecetasViewModel(it) },
     onEditarClick: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {}
 ) {
@@ -527,15 +562,12 @@ fun tituloReceta(
 
 @Composable
 fun fotoAutor(
-    usuario: Usuario
+    receta: Receta
 ) {
-
-    Image(
-        painter = painterResource(usuario.fotoPerfil),
-        contentDescription = "autor",
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
+    equipo.recetario.saborio.view.components.FotoPerfilAvatar(
+        fotoPerfilRes = receta.fotoPerfilAutor,
+        fotoUri = receta.fotoUriAutor,
+        modifier = Modifier.size(42.dp)
     )
 }
 
@@ -562,7 +594,7 @@ fun encabezadoAutor(
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            fotoAutor(usuario)
+            fotoAutor(receta)
 
             Spacer(modifier = Modifier.width(10.dp))
 
@@ -770,11 +802,3 @@ private fun RatingStars(
     }
 }
 
-
-//@Preview(showBackground = true)
-//@Composable
-//fun preview() {
-//    detalleRecetaScreen(
-//        usuarioMuestra, RecetaPrueba, true, viewModel()
-//    )
-//}

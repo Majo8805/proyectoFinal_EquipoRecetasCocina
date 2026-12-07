@@ -1,14 +1,13 @@
 package equipo.recetario.saborio.viewModel
 
-import android.app.Application
+import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.SaborioApplication
 import equipo.recetario.saborio.utilities.correoTieneFormatoValido
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.mappers.toDomain
@@ -37,14 +36,18 @@ import equipo.recetario.saborio.model.data.AuthRepository
 import equipo.recetario.saborio.model.data.PerfilRemoto
 import equipo.recetario.saborio.model.data.UsuariosRemoteDataSource
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
+import equipo.recetario.saborio.model.data.SesionPreferences
+import equipo.recetario.saborio.model.data.database.SaborioDatabase
+import equipo.recetario.saborio.utilities.codificarImagenBase64
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class UsuarioViewModel(application: Application) : AndroidViewModel(application) {
+class UsuarioViewModel(context: Context) : ViewModel() {
 
-    private val app = application as SaborioApplication
-    private val usuarioDao = app.database.usuarioDao()
-    private val guardadosDao = app.database.guardadosDao()
-    private val sesionPreferences = app.sesionPreferences
+    private val appContext = context.applicationContext
+    private val database = SaborioDatabase.getInstance(appContext)
+    private val usuarioDao = database.usuarioDao()
+    private val guardadosDao = database.guardadosDao()
+    private val sesionPreferences = SesionPreferences(appContext)
     private val authRepository = AuthRepository()
     private val usuariosRemoto = UsuariosRemoteDataSource()
 
@@ -118,7 +121,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                 if (idGuardado != null && authRepository.usuarioActual != null) {
                     val entity = usuarioDao.obtenerPorId(idGuardado)
                     if (entity != null) {
-                        usuarioActivo = entity.toDomain(getApplication())
+                        usuarioActivo = entity.toDomain(appContext)
                         observarRecetasGuardadas(entity.id)
                     } else {
                         sesionPreferences.cerrarSesion()
@@ -220,9 +223,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
             genero = "Prefiero no decirlo"
         ).also { usuariosRemoto.guardar(uid, it) }
 
-        val existente = usuarioDao.obtenerPorUid(uid)
-        val entity = UsuarioEntity(
-            id = existente?.id ?: 0,
+        val base = UsuarioEntity(
             uidFirebase = uid,
             nombre = perfil.nombre,
             correo = perfil.correo,
@@ -231,14 +232,11 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
             fotoPerfil = perfil.fotoPerfil,
             descripcionUsuario = perfil.descripcionUsuario
         )
-        val idLocal = if (existente != null) {
-            usuarioDao.actualizarUsuario(entity)
-            existente.id
-        } else {
-            usuarioDao.registrarUsuario(entity).toInt()
-        }
+        val idLocal = usuarioDao.obtenerOCrearPorUid(base).id
+        val entity = base.copy(id = idLocal)
+        usuarioDao.actualizarUsuario(entity)
 
-        val domain = entity.copy(id = idLocal).toDomain(getApplication())
+        val domain = entity.toDomain(appContext)
         usuarioActivo = domain
         observarRecetasGuardadas(idLocal)
         sesionPreferences.guardarSesion(idLocal)
@@ -299,7 +297,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
 
                 // La huella solo reabre la sesión si Firebase sigue autenticado con ese mismo usuario
                 if (entity != null && authRepository.usuarioActual?.uid == entity.uidFirebase) {
-                    usuarioActivo = entity.toDomain(getApplication())
+                    usuarioActivo = entity.toDomain(appContext)
                     observarRecetasGuardadas(entity.id)
                     sesionPreferences.guardarSesion(entity.id)
                     onResultado(true, null)
@@ -312,15 +310,21 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun actualizarUsuario(usuarioActualizado: Usuario, onResultado: (Boolean) -> Unit = {}) {
+    fun actualizarUsuario(
+        usuarioActualizado: Usuario,
+        onResultado: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
         viewModelScope.launch {
             try {
                 val uid = checkNotNull(authRepository.usuarioActual?.uid) { "Sin sesión de Firebase" }
-                val entity = usuarioActualizado.toEntity(getApplication(), uid)
+                val entityInicial = usuarioActualizado.toEntity(appContext, uid)
+                val fotoPerfil = codificarImagenBase64(appContext, entityInicial.fotoPerfil)
+                val entity = entityInicial.copy(fotoPerfil = fotoPerfil)
+                val usuarioPersistido = entity.toDomain(appContext)
 
                 usuarioDao.actualizarUsuario(entity)
-                usuarioActivo = usuarioActualizado
-                usuariosRemoto.guardarEnSegundoPlano(
+                usuarioActivo = usuarioPersistido
+                usuariosRemoto.guardar(
                     uid,
                     PerfilRemoto(
                         nombre = entity.nombre,
@@ -331,9 +335,10 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                         descripcionUsuario = entity.descripcionUsuario
                     )
                 )
-                onResultado(true)
-            } catch (_: Exception) {
-                onResultado(false)
+                onResultado(true, null)
+            } catch (e: Exception) {
+                android.util.Log.e("UsuarioViewModel", "Error al guardar perfil", e)
+                onResultado(false, e.message ?: "No se pudieron guardar los cambios del perfil.")
             }
         }
     }

@@ -1,16 +1,31 @@
 package equipo.recetario.saborio.view.components
 
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,24 +33,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.IOException
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.ui.theme.*
-
-private data class FotoCargada(
-    val imagen: ImageBitmap?,
-    val error: Boolean
-)
+import equipo.recetario.saborio.ui.theme.CirclePeachBg
+import equipo.recetario.saborio.ui.theme.Orange
+import equipo.recetario.saborio.ui.theme.recipePhotoGradientEnd
+import equipo.recetario.saborio.ui.theme.recipePhotoGradientStart
+import equipo.recetario.saborio.utilities.cargarImagen
 
 @Composable
 fun FotoPlatillo(
@@ -45,38 +55,14 @@ fun FotoPlatillo(
     onSubirFotoClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val fotoCargada = produceState<FotoCargada?>(initialValue = null, key1 = fotoUri) {
-        value = fotoUri?.let { uriTexto ->
-            withContext(Dispatchers.IO) {
-                try {
-                    val uri = Uri.parse(uriTexto)
-                    val medidas = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    context.contentResolver.openInputStream(uri)?.use {
-                        BitmapFactory.decodeStream(it, null, medidas)
-                    }
-                    val ladoMayor = maxOf(medidas.outWidth, medidas.outHeight)
-                    var reduccion = 1
-                    while (ladoMayor / reduccion > 1600) reduccion *= 2
-                    val opciones = BitmapFactory.Options().apply { inSampleSize = reduccion }
-                    val imagen = context.contentResolver.openInputStream(uri)
-                        ?.use { BitmapFactory.decodeStream(it, null, opciones) }
-                        ?.asImageBitmap()
-                    FotoCargada(imagen, imagen == null)
-                } catch (_: IOException) {
-                    FotoCargada(null, true)
-                } catch (_: SecurityException) {
-                    FotoCargada(null, true)
-                } catch (_: IllegalArgumentException) {
-                    FotoCargada(null, true)
-                } catch (_: OutOfMemoryError) {
-                    FotoCargada(null, true)
-                }
-            }
-        }
-    }.value
-    LaunchedEffect(fotoCargada?.error) {
-        if (fotoCargada?.error == true) onFotoLoadError()
+
+    // Recuerda para qué foto ya terminó el intento de carga (con éxito o con error)
+    var uriProcesada by remember { mutableStateOf<String?>(null) }
+    val bitmapState by produceState<ImageBitmap?>(initialValue = null, key1 = fotoUri) {
+        value = fotoUri?.let { cargarImagen(context, it) }
+        uriProcesada = fotoUri
     }
+    val cargando = fotoUri != null && uriProcesada != fotoUri
 
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
@@ -101,9 +87,10 @@ fun FotoPlatillo(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (fotoCargada?.imagen != null) {
+                val bitmap = bitmapState
+                if (bitmap != null) {
                     Image(
-                        bitmap = fotoCargada.imagen,
+                        bitmap = bitmap,
                         contentDescription = "Foto del platillo seleccionada",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -135,7 +122,13 @@ fun FotoPlatillo(
                             colorFilter = ColorFilter.tint(Orange)
                         )
                     }
-                } else if (fotoCargada?.error == true) {
+                } else if (cargando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(32.dp),
+                        color = Orange,
+                        strokeWidth = 3.dp
+                    )
+                } else {
                     Text(
                         text = "No se pudo cargar la imagen seleccionada",
                         color = MaterialTheme.colorScheme.error,

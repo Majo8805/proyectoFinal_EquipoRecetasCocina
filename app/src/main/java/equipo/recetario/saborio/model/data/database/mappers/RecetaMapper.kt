@@ -7,12 +7,22 @@ import equipo.recetario.saborio.model.domain.Ingrediente
 import equipo.recetario.saborio.model.domain.Receta
 
 fun Receta.toEntity(context: Context, idUsuario: Int): RecetaEntity {
+    val fotoNombre = if (!fotoUri.isNullOrBlank()) {
+        fotoUri
+    } else {
+        try {
+            context.resources.getResourceEntryName(fotografia)
+        } catch (_: Exception) {
+            "logo_icon"
+        }
+    }
+
     return RecetaEntity(
         id = id.toIntOrNull() ?: 0,
         idUsuario = idUsuario,
         nombre = nombre,
         descripcionBreve = descripcionBreve,
-        fotografia = context.resources.getResourceEntryName(fotografia),
+        fotografia = fotoNombre,
         enlaceWeb = enlaceWeb,
         esPublica = esPublica,
         esSecreta = esSecreta
@@ -25,16 +35,24 @@ fun RecetaEntity.toDomain(
     pasosPreparacion: List<String> = emptyList(),
     etiquetas: List<String> = emptyList(),
     nombreAutor: String? = null,
+    fotoPerfilAutor: Int = R.drawable.avatar_default,
+    fotoUriAutor: String? = null,
     calificacion: Double = 0.0,
     cantidadCalificaciones: Int = 0,
     esGuardada: Boolean = false
 ): Receta {
-    val esFotoDeGaleria = fotografia.contains("://")
+    val esFotoDeGaleria = fotografia.contains("://") ||
+            fotografia.startsWith("data:image/") ||
+            fotografia.startsWith("/") ||
+            fotografia.contains("content:") ||
+            fotografia.contains("file:") ||
+            fotografia.contains("fotos_")
+
     val recursoImagen = if (esFotoDeGaleria) {
         R.drawable.logo_icon
     } else {
-        context.resources.getIdentifier(fotografia, "drawable", context.packageName)
-            .also { require(it != 0) { "No se encontró la imagen guardada para $nombre." } }
+        val id = context.resources.getIdentifier(fotografia, "drawable", context.packageName)
+        if (id != 0) id else R.drawable.logo_icon
     }
 
     return Receta(
@@ -53,6 +71,8 @@ fun RecetaEntity.toDomain(
         esGuardada = esGuardada,
         cantidadCalificaciones = cantidadCalificaciones,
         idAutor = idUsuario,
-        fotoUri = fotografia.takeIf { esFotoDeGaleria }
+        fotoUri = fotografia.takeIf { esFotoDeGaleria },
+        fotoPerfilAutor = fotoPerfilAutor,
+        fotoUriAutor = fotoUriAutor
     )
 }

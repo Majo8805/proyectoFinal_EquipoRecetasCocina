@@ -1,20 +1,16 @@
 package equipo.recetario.saborio.view.components
 
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import equipo.recetario.saborio.model.domain.Receta
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import equipo.recetario.saborio.utilities.cargarImagen
 
 @Composable
 fun ImagenReceta(
@@ -23,22 +19,11 @@ fun ImagenReceta(
     contentScale: ContentScale = ContentScale.Crop
 ) {
     val context = LocalContext.current
-    val fotoGaleria by produceState<ImageBitmap?>(initialValue = null, key1 = receta.fotoUri) {
-        value = receta.fotoUri?.let { uri ->
-            withContext(Dispatchers.IO) {
-                try {
-                    val opciones = BitmapFactory.Options().apply { inSampleSize = 2 } // menos memoria
-                    context.contentResolver.openInputStream(Uri.parse(uri))
-                        ?.use { BitmapFactory.decodeStream(it, null, opciones) }
-                        ?.asImageBitmap()
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        }
+    val bitmapState by produceState<ImageBitmap?>(initialValue = null, key1 = receta.fotoUri, key2 = receta.id) {
+        value = receta.fotoUri?.let { cargarImagen(context, it) }
     }
 
-    val bitmap = fotoGaleria
+    val bitmap = bitmapState
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
@@ -48,7 +33,7 @@ fun ImagenReceta(
         )
     } else {
         Image(
-            painter = painterResource(id = receta.fotografia),
+            painter = painterResource(id = if (receta.fotografia != 0) receta.fotografia else equipo.recetario.saborio.R.drawable.logo_icon),
             contentDescription = receta.nombre,
             contentScale = contentScale,
             modifier = modifier

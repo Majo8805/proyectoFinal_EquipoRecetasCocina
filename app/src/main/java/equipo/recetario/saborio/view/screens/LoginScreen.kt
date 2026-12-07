@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import equipo.recetario.saborio.R
@@ -66,6 +65,7 @@ import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.view.components.selectorAutenticacion
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
 import java.util.concurrent.Executor
 import androidx.compose.material3.AlertDialog
@@ -73,14 +73,13 @@ import androidx.compose.material3.TextButton
 
 @Composable
 fun LoginScreen(
+    usuarioViewModel: UsuarioViewModel = contextViewModel { UsuarioViewModel(it) },
     onLoginClick: (Usuario) -> Unit
 ) {
     var esRegistro by remember { mutableStateOf(false) }
     var correo by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    val usuarioViewModel: UsuarioViewModel = viewModel()
-
     var authStatus by remember { mutableStateOf("") }
     var isBiometricAvailable by remember { mutableStateOf(true) }
 
@@ -300,7 +299,7 @@ private fun tarjetaLogin(
     viewModel: UsuarioViewModel,
     onLoginClick: (Usuario) -> Unit
 ) {
-    var credencialesIncorrectas by remember { mutableStateOf(false) }
+    var errorLogin by remember { mutableStateOf<String?>(null) }
 
     var mostrarRecuperar by remember { mutableStateOf(false) }
     var correoRecuperar by remember { mutableStateOf("") }
@@ -368,7 +367,7 @@ private fun tarjetaLogin(
                 value = correo,
                 onValueChange = {
                     onCorreoChange(it)
-                    credencialesIncorrectas = false
+                    errorLogin = null
                 },
                 placeholder = "chef@correo.com",
                 leadingIcon = {
@@ -419,7 +418,7 @@ private fun tarjetaLogin(
                 value = password,
                 onValueChange = {
                     onPasswordChange(it)
-                    credencialesIncorrectas = false
+                    errorLogin = null
                 },
                 placeholder = "************",
                 leadingIcon = {
@@ -448,9 +447,9 @@ private fun tarjetaLogin(
                 },
                 passwordVisible = passwordVisible
             )
-            if (credencialesIncorrectas) {
+            errorLogin?.let { mensaje ->
                 Text(
-                    text = "Correo o contraseña incorrectos",
+                    text = mensaje,
                     color = Color.Red,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 4.dp)
@@ -460,11 +459,12 @@ private fun tarjetaLogin(
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
-                    viewModel.login(correo.trim(), password) { exito, _ ->
+                    errorLogin = null
+                    viewModel.login(correo.trim(), password) { exito, error ->
                         if (exito) {
                             viewModel.usuarioActivo?.let(onLoginClick)
                         } else {
-                            credencialesIncorrectas = true
+                            errorLogin = error ?: "No se pudo iniciar sesión."
                         }
                     }
                 },

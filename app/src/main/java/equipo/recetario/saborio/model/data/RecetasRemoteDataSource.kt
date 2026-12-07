@@ -33,10 +33,6 @@ class RecetasRemoteDataSource {
     private val coleccion = Firebase.firestore.collection("recetas")
 
     suspend fun guardar(idDocumento: String, receta: RecetaRemota) {
-        require(receta.esPublica) {
-            "Solo las recetas públicas deben guardarse en Firestore"
-        }
-
         coleccion.document(idDocumento).set(receta).await()
     }
 
@@ -50,6 +46,30 @@ class RecetasRemoteDataSource {
             .get()
             .await()
             .toObjects(RecetaRemota::class.java)
+
+    suspend fun obtenerPublicasSincronizadas(): List<RecetaRemotaSincronizada> =
+        coleccion
+            .whereEqualTo("esPublica", true)
+            .get()
+            .await()
+            .documents
+            .mapNotNull { documento ->
+                documento.toObject(RecetaRemota::class.java)?.let { receta ->
+                    RecetaRemotaSincronizada(documento.id, receta)
+                }
+            }
+
+    suspend fun obtenerRecetasDelAutor(uidAutor: String): List<RecetaRemotaSincronizada> =
+        coleccion
+            .whereEqualTo("uidAutor", uidAutor)
+            .get()
+            .await()
+            .documents
+            .mapNotNull { documento ->
+                documento.toObject(RecetaRemota::class.java)?.let { receta ->
+                    RecetaRemotaSincronizada(documento.id, receta)
+                }
+            }
 
     suspend fun eliminar(idDocumento: String) {
         coleccion.document(idDocumento).delete().await()

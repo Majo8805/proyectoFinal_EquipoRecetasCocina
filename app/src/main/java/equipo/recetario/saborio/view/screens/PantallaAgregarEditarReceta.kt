@@ -1,6 +1,10 @@
 package equipo.recetario.saborio.view.screens
 
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.webkit.MimeTypeMap
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,10 +15,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.*
@@ -28,7 +32,14 @@ import equipo.recetario.saborio.view.components.InformacionBasicaReceta
 import equipo.recetario.saborio.view.components.IngredienteItem
 import equipo.recetario.saborio.view.components.ListaIngredientes
 import equipo.recetario.saborio.view.components.PasosPreparacion
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.AgregarEditarRecetaViewModel
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val usuarioDefault = Usuario(
     id = "1",
@@ -47,17 +58,31 @@ fun PantallaAgregarEditarReceta(
     onVolverClick: () -> Unit = {},
     onGuardarExitoso: () -> Unit = {},
     onNavigateToPerfil: () -> Unit = {},
-    viewModel: AgregarEditarRecetaViewModel = viewModel()
+    viewModel: AgregarEditarRecetaViewModel = contextViewModel {
+        AgregarEditarRecetaViewModel(it)
+    }
 ) {
     LaunchedEffect(key1 = recetaId, key2 = esEdicion) {
         viewModel.cargarRecetaParaEditar(recetaId, esEdicion)
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     val launcherGaleria = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.actualizarFotoSeleccionada(uri.toString())
+            scope.launch {
+                try {
+                    val uriPersistente = withContext(Dispatchers.IO) {
+                        obtenerUriPersistenteFotoReceta(context, uri)
+                    }
+                    viewModel.actualizarFotoSeleccionada(uriPersistente)
+                } catch (_: Exception) {
+                    viewModel.actualizarFotoSeleccionada(uri.toString())
+                }
+            }
         }
     }
 
@@ -155,6 +180,65 @@ fun PantallaAgregarEditarRecetaContent(
     onNavigateToPerfil: () -> Unit = {},
     onGuardarClick: () -> Unit = {}
 ) {
+    val hayCambiosSinGuardar = nombreReceta.isNotBlank() ||
+            descripcionReceta.isNotBlank() ||
+            listaIngredientesState.isNotEmpty() ||
+            listaPasosState.isNotEmpty() ||
+            etiquetasSeleccionadasState.isNotEmpty() ||
+            fotoUri != null ||
+            enlaceFuenteUrl.isNotBlank()
+
+    var mostrarDialogoConfirmacion by remember { mutableStateOf(false) }
+
+    val intentarRegresar = {
+        if (hayCambiosSinGuardar) {
+            mostrarDialogoConfirmacion = true
+        } else {
+            onVolverClick()
+        }
+    }
+
+    BackHandler(enabled = hayCambiosSinGuardar) {
+        mostrarDialogoConfirmacion = true
+    }
+
+    if (mostrarDialogoConfirmacion) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoConfirmacion = false },
+            title = {
+                Text(
+                    text = "¿Salir sin guardar?",
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PlusJakartaSans
+                )
+            },
+            text = {
+                Text(
+                    text = "¿Estás seguro de querer irte para atrás? Se perderán los cambios que estabas haciendo.",
+                    fontFamily = PlusJakartaSans
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarDialogoConfirmacion = false
+                        onVolverClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Salir sin guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { mostrarDialogoConfirmacion = false }
+                ) {
+                    Text("Continuar editando")
+                }
+            }
+        )
+    }
+
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
         topBar = {
@@ -162,7 +246,7 @@ fun PantallaAgregarEditarRecetaContent(
             BarraSuperiorAnadirReceta(
                 titulo = if (esEdicion) "Editar Receta" else "Crear Receta",
                 usuario = usuario,
-                onVolverClick = onVolverClick,
+                onVolverClick = intentarRegresar,
                 onNavigateToPerfil = onNavigateToPerfil
             )
         },
@@ -366,4 +450,20 @@ fun PantallaAgregarEditarRecetaPreview() {
     SaborioTheme {
         PantallaAgregarEditarRecetaContent()
     }
+}
+
+private fun obtenerUriPersistenteFotoReceta(context: Context, uri: Uri): String {
+    val directorio = File(context.filesDir, "fotos_recetas")
+    if (!directorio.exists() && !directorio.mkdirs()) {
+        throw IOException("No se pudo crear el directorio de fotos de recetas")
+    }
+    val mimeType = context.contentResolver.getType(uri)
+        ?: throw IOException("No se pudo determinar el formato de la foto")
+    val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+        ?: throw IOException("El formato de la foto no es compatible")
+    val archivo = File(directorio, "${UUID.randomUUID()}.$extension")
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        archivo.outputStream().use { output -> input.copyTo(output) }
+    } ?: throw IOException("No se pudo leer la foto seleccionada")
+    return Uri.fromFile(archivo).toString()
 }
