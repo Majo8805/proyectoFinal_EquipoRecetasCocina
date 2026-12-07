@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.*
 import equipo.recetario.saborio.view.components.AccionesGuardado
@@ -29,6 +28,7 @@ import equipo.recetario.saborio.view.components.FotoPlatillo
 import equipo.recetario.saborio.view.components.InformacionBasicaReceta
 import equipo.recetario.saborio.view.components.ListaIngredientes
 import equipo.recetario.saborio.view.components.PasosPreparacion
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.AgregarEditarRecetaViewModel
 import java.io.File
 import java.io.IOException
@@ -45,7 +45,9 @@ fun PantallaAgregarEditarReceta(
     onVolverClick: () -> Unit = {},
     onGuardarExitoso: () -> Unit = {},
     onNavigateToPerfil: () -> Unit = {},
-    viewModel: AgregarEditarRecetaViewModel = viewModel()
+    viewModel: AgregarEditarRecetaViewModel = contextViewModel {
+        AgregarEditarRecetaViewModel(it)
+    }
 ) {
     LaunchedEffect(key1 = recetaId, key2 = esEdicion) {
         viewModel.cargarRecetaParaEditar(recetaId, esEdicion)

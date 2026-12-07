@@ -85,9 +85,9 @@ import equipo.recetario.saborio.view.components.BarraInferior
 import equipo.recetario.saborio.view.components.BarraSuperior
 import equipo.recetario.saborio.view.components.ListaRecetas
 import androidx.compose.runtime.collectAsState
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
+import equipo.recetario.saborio.utilities.contextViewModel
 import kotlinx.coroutines.flow.flowOf
 
 @Composable
@@ -103,8 +103,16 @@ fun PerfilScreen(
     onNavigateToAgregarReceta: () -> Unit = {},
     modoOscuro: Boolean = false,
     onModoOscuroChange: (Boolean) -> Unit = {},
-    recetasViewModel: RecetasViewModel? = if (LocalInspectionMode.current) null else viewModel(),
-    usuarioViewModel: UsuarioViewModel? = if (LocalInspectionMode.current) null else viewModel()
+    recetasViewModel: RecetasViewModel? = if (LocalInspectionMode.current) {
+        null
+    } else {
+        contextViewModel { RecetasViewModel(it) }
+    },
+    usuarioViewModel: UsuarioViewModel? = if (LocalInspectionMode.current) {
+        null
+    } else {
+        contextViewModel { UsuarioViewModel(it) }
+    }
 ) {
     val isPreview = LocalInspectionMode.current
     val idUsuario = usuario.id.toIntOrNull() ?: 0
@@ -236,7 +244,7 @@ fun RecetasSecretasRoute(
     usuario: Usuario,
     onRecetaClick: (Receta) -> Unit,
     onVolverClick: () -> Unit,
-    recetasViewModel: RecetasViewModel = viewModel()
+    recetasViewModel: RecetasViewModel = contextViewModel { RecetasViewModel(it) }
 ) {
     val idUsuario = usuario.id.toIntOrNull() ?: 0
     val recetas by remember(idUsuario) {

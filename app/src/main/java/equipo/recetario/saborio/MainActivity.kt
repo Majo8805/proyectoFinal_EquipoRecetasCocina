@@ -14,9 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.navigation.AppNavHost
 import equipo.recetario.saborio.ui.theme.SaborioTheme
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
 
 class MainActivity : FragmentActivity() {
@@ -24,7 +24,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val usuarioViewModel: UsuarioViewModel = viewModel()
+            val usuarioViewModel = contextViewModel { UsuarioViewModel(it) }
             val modoOscuroGuardado by usuarioViewModel.modoOscuro.collectAsState(initial = null)
             val temaDelSistema = isSystemInDarkTheme()
             val modoOscuro = modoOscuroGuardado ?: temaDelSistema
@@ -46,11 +46,14 @@ class MainActivity : FragmentActivity() {
                     } else {
                         AppNavHost(
                             usuario = usuarioActual,
-                            sesionActiva = usuarioViewModel.usuarioActivo != null,
                             usuarioViewModel = usuarioViewModel,
                             modoOscuro = modoOscuro,
                             onModoOscuroChange = { activo ->
                                 usuarioViewModel.cambiarModoOscuro(activo)
+                            },
+                            onLogout = { usuarioViewModel.logout() },
+                            onActualizarUsuario = { actualizado, resultado ->
+                                usuarioViewModel.actualizarUsuario(actualizado, resultado)
                             }
                         )
                     }

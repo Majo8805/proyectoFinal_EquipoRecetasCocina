@@ -1,11 +1,11 @@
 package equipo.recetario.saborio.viewModel
 
-import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.model.data.AuthRepository
 import equipo.recetario.saborio.model.data.database.SaborioDatabase
@@ -21,10 +21,10 @@ import equipo.recetario.saborio.model.data.RecetasRepository
  * ViewModel que gestiona el estado y realiza las validaciones para la pantalla
  * PantallaAgregarEditarReceta.
  */
-class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(application) {
+class AgregarEditarRecetaViewModel(context: Context) : ViewModel() {
 
-    private val appContext = application.applicationContext
-    private val database = SaborioDatabase.getInstance(application)
+    private val appContext = context.applicationContext
+    private val database = SaborioDatabase.getInstance(appContext)
     private val recetaDao = database.recetaDao()
     private val authRepository = AuthRepository()
 

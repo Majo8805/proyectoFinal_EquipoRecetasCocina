@@ -19,7 +19,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.model.domain.Receta
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Epilogue
@@ -29,6 +28,7 @@ import equipo.recetario.saborio.view.components.BarraSuperior
 import equipo.recetario.saborio.view.components.Buscador
 import equipo.recetario.saborio.view.components.FiltrosCategorias
 import equipo.recetario.saborio.view.components.ListaRecetas
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 
 @Composable
@@ -41,7 +41,7 @@ fun PrincipalScreen(
     onNavigateToPerfil: () -> Unit,
     onNavigateToAgregarReceta: () -> Unit = {},
     onRecetaClick: (Receta) -> Unit,
-    viewModel: RecetasViewModel = viewModel()
+    viewModel: RecetasViewModel = contextViewModel { RecetasViewModel(it) }
 ) {
     val etiquetas by viewModel.etiquetasDisponibles.collectAsState()
 

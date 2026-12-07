@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.data.RecetaPrueba
 import equipo.recetario.saborio.model.domain.Ingrediente
@@ -59,6 +58,7 @@ import equipo.recetario.saborio.view.components.BarraSuperiorDetalle
 import equipo.recetario.saborio.view.components.EtiquetaEstrellas
 import equipo.recetario.saborio.view.components.EtiquetaTag
 import equipo.recetario.saborio.view.components.ImagenReceta
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.RecetasViewModel
 import java.util.Locale
 
@@ -68,7 +68,7 @@ fun DetalleRecetaRoute(
     recetaId: String,
     onEditarClick: (String) -> Unit,
     onNavigateBack: () -> Unit,
-    viewModel: RecetasViewModel = viewModel()
+    viewModel: RecetasViewModel = contextViewModel { RecetasViewModel(it) }
 ) {
     val idUsuario = usuario.id.toIntOrNull() ?: 0
     val receta by remember(recetaId, idUsuario) {
@@ -103,7 +103,7 @@ fun detalleRecetaScreen(
     usuario: Usuario,
     receta: Receta,
     esPropia: Boolean,
-    viewModel: RecetasViewModel = viewModel(),
+    viewModel: RecetasViewModel = contextViewModel { RecetasViewModel(it) },
     onEditarClick: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {}
 ) {

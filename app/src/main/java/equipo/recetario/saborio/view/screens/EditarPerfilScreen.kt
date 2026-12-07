@@ -27,9 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.SaborioTheme
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
 
 @Composable
@@ -37,7 +37,7 @@ fun EditarPerfilScreen(
     usuario: Usuario,
     onGuardarClick: (Usuario) -> Unit,
     onCancelarClick: () -> Unit,
-    usuarioViewModel: UsuarioViewModel = viewModel()
+    usuarioViewModel: UsuarioViewModel = contextViewModel { UsuarioViewModel(it) }
 ) {
     var nombre by remember { mutableStateOf(usuario.nombre) }
     var descripcion by remember { mutableStateOf(usuario.descripcionUsuario) }
