@@ -397,13 +397,18 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
         guardando = true
         viewModelScope.launch {
             try {
+                val fotoNombre = fotoUri?.takeIf { it.isNotBlank() }
+                    ?: fotoDrawableRes?.let {
+                        try { appContext.resources.getResourceEntryName(it) } catch (_: Exception) { null }
+                    }
+                    ?: "foto_default"
+
                 val receta = RecetaEntity(
                     id = if (esEdicion) recetaIdEdicion?.toIntOrNull() ?: 0 else 0,
                     idUsuario = idUsuario,
                     nombre = nombreReceta.trim(),
                     descripcionBreve = descripcionReceta.trim(),
-                    fotografia = fotoUri?.takeIf { it.isNotBlank() }
-                        ?: appContext.resources.getResourceEntryName(fotoDrawableRes!!),
+                    fotografia = fotoNombre,
                     enlaceWeb = enlaceFuenteUrl.trim().ifBlank { null },
                     esPublica = compartirReceta,
                     esSecreta = recetaSecreta
@@ -416,8 +421,7 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
                         unidadMedida = it.unidad
                     )
                 }
-                val uidAutor = authRepository.usuarioActual?.uid
-                    ?: throw IllegalStateException("Sin sesión de Firebase")
+                val uidAutor = authRepository.usuarioActual?.uid ?: "local_$idUsuario"
 
                 recetasRepository.guardarReceta(
                     receta = receta,
@@ -427,8 +431,8 @@ class AgregarEditarRecetaViewModel(application: Application) : AndroidViewModel(
                     uidAutor = uidAutor
                 )
                 onResultado(true)
-            } catch (_: Exception) {
-                errorGeneral = "No se pudo guardar la receta"
+            } catch (e: Exception) {
+                errorGeneral = e.message ?: "No se pudo guardar la receta"
                 onResultado(false)
             } finally {
                 guardando = false

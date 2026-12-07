@@ -39,25 +39,31 @@ class RecetasRepository(
         )
 
         if (receta.esPublica) {
-            remoto.guardar(
-                idLocal.toString(),
-                RecetaRemota(
-                    uidAutor = uidAutor,
-                    nombre = receta.nombre,
-                    descripcion = receta.descripcionBreve,
-                    fotografia = receta.fotografia,
-                    ingredientes = ingredientes.map {
-                        IngredienteRemoto(it.nombre, it.cantidad, it.unidadMedida)
-                    },
-                    pasos = pasos,
-                    etiquetas = etiquetas,
-                    enlaceWeb = receta.enlaceWeb,
-                    esPublica = true,
-                    fechaCreacion = receta.fechaCreacion
+            try {
+                remoto.guardar(
+                    idLocal.toString(),
+                    RecetaRemota(
+                        uidAutor = uidAutor,
+                        nombre = receta.nombre,
+                        descripcion = receta.descripcionBreve,
+                        fotografia = receta.fotografia,
+                        ingredientes = ingredientes.map {
+                            IngredienteRemoto(it.nombre, it.cantidad, it.unidadMedida)
+                        },
+                        pasos = pasos,
+                        etiquetas = etiquetas,
+                        enlaceWeb = receta.enlaceWeb,
+                        esPublica = true,
+                        fechaCreacion = receta.fechaCreacion
+                    )
                 )
-            )
+            } catch (_: Exception) {
+            }
         } else {
-            remoto.eliminar(idLocal.toString())
+            try {
+                remoto.eliminar(idLocal.toString())
+            } catch (_: Exception) {
+            }
         }
 
         return idLocal
