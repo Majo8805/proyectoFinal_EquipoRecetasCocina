@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /usuarios/{uid} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+
+      match /recetasGuardadas/{idReceta} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    match /recetas/{idReceta} {
+      allow read: if resource.data.esPublica == true
+                  || (request.auth != null && resource.data.uidAutor == request.auth.uid);
+
+      allow create: if request.auth != null
+                    && request.resource.data.uidAutor == request.auth.uid
+                    && request.resource.data.esPublica == true;
+
+      allow update, delete: if request.auth != null
+                            && resource.data.uidAutor == request.auth.uid;
+
+      match /calificaciones/{uidUsuario} {
+        allow read: if true;
+        allow create, update: if request.auth != null
+                              && request.auth.uid == uidUsuario
+                              && request.resource.data.puntuacion is int
+                              && request.resource.data.puntuacion >= 1
+                              && request.resource.data.puntuacion <= 5;
+        allow delete: if request.auth != null && request.auth.uid == uidUsuario;
+      }
+    }
+  }
+}

@@ -26,6 +26,9 @@ interface GuardadosDao {
     @Query("SELECT idReceta FROM RecetasGuardadas WHERE idUsuario = :usuarioId")
     fun observarIdsGuardados(usuarioId: Int): Flow<List<Int>>
 
+    @Query("DELETE FROM RecetasGuardadas WHERE idUsuario = :usuarioId")
+    suspend fun eliminarTodosPorUsuario(usuarioId: Int)
+
     @Query("SELECT fechaGuardado FROM RecetasGuardadas WHERE idUsuario = :usuarioId")
     fun observarFechasGuardadas(usuarioId: Int): Flow<List<Long>>
 

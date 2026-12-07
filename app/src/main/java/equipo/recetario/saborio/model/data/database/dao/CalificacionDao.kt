@@ -13,6 +13,9 @@ interface CalificacionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun calificar(calificacion: CalificacionEntity)
 
+    @Query("DELETE FROM Calificaciones WHERE idReceta = :recetaId")
+    suspend fun eliminarCalificacionesReceta(recetaId: Int)
+
     @Query("SELECT idReceta, AVG(puntuacionCalificacion) AS promedio, COUNT(*) AS cantidad FROM Calificaciones GROUP BY idReceta")
     fun observarResumenes(): Flow<List<ResumenCalificacion>>
 

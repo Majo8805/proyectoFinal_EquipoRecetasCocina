@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import equipo.recetario.saborio.model.data.usuarioMuestra
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.SaborioTheme
 
@@ -103,10 +102,10 @@ fun EditarPerfilScreen(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun EditarPerfilScreenPreview() {
-    SaborioTheme {
-        EditarPerfilScreen(usuarioMuestra, {}, {})
-    }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun EditarPerfilScreenPreview() {
+//    SaborioTheme {
+//        EditarPerfilScreen(usuarioMuestra, {}, {})
+//    }
+//}
