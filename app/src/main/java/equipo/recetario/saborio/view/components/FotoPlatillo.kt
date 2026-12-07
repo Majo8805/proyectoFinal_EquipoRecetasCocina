@@ -17,11 +17,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,9 +55,14 @@ fun FotoPlatillo(
     onSubirFotoClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+
+    // Recuerda para qué foto ya terminó el intento de carga (con éxito o con error)
+    var uriProcesada by remember { mutableStateOf<String?>(null) }
     val bitmapState by produceState<ImageBitmap?>(initialValue = null, key1 = fotoUri) {
         value = fotoUri?.let { cargarImagen(context, it) }
+        uriProcesada = fotoUri
     }
+    val cargando = fotoUri != null && uriProcesada != fotoUri
 
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(
@@ -113,6 +122,12 @@ fun FotoPlatillo(
                             colorFilter = ColorFilter.tint(Orange)
                         )
                     }
+                } else if (cargando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(32.dp),
+                        color = Orange,
+                        strokeWidth = 3.dp
+                    )
                 } else {
                     Text(
                         text = "No se pudo cargar la imagen seleccionada",

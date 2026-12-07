@@ -83,10 +83,16 @@ class RecetasRepository(
     fun observarPublicas(): Flow<Unit> = callbackFlow {
         val listener = remoto.escucharPublicas { sincronizadas ->
             launch {
-                sincronizadas.forEach { sincronizada ->
-                    sincronizarEnRoom(sincronizada)
+                try {
+                    sincronizadas.forEach { sincronizada ->
+                        sincronizarEnRoom(sincronizada)
+                    }
+                    trySend(Unit)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("RecetasRepository", "Error al sincronizar recetas públicas", e)
                 }
-                trySend(Unit)
             }
         }
 
@@ -111,8 +117,7 @@ class RecetasRepository(
                 fotoPerfil = perfil?.fotoPerfil?.ifBlank { "avatar_default" } ?: "avatar_default",
                 descripcionUsuario = perfil?.descripcionUsuario ?: "Hola! Estoy usando Saborío!"
             )
-            val idLocal = usuarioDao.registrarUsuario(autorNuevo).toInt()
-            autor = autorNuevo.copy(id = idLocal)
+            autor = usuarioDao.obtenerOCrearPorUid(autorNuevo)
         }
 
         val autorFinal = autor ?: return

@@ -223,9 +223,7 @@ class UsuarioViewModel(context: Context) : ViewModel() {
             genero = "Prefiero no decirlo"
         ).also { usuariosRemoto.guardar(uid, it) }
 
-        val existente = usuarioDao.obtenerPorUid(uid)
-        val entity = UsuarioEntity(
-            id = existente?.id ?: 0,
+        val base = UsuarioEntity(
             uidFirebase = uid,
             nombre = perfil.nombre,
             correo = perfil.correo,
@@ -234,14 +232,11 @@ class UsuarioViewModel(context: Context) : ViewModel() {
             fotoPerfil = perfil.fotoPerfil,
             descripcionUsuario = perfil.descripcionUsuario
         )
-        val idLocal = if (existente != null) {
-            usuarioDao.actualizarUsuario(entity)
-            existente.id
-        } else {
-            usuarioDao.registrarUsuario(entity).toInt()
-        }
+        val idLocal = usuarioDao.obtenerOCrearPorUid(base).id
+        val entity = base.copy(id = idLocal)
+        usuarioDao.actualizarUsuario(entity)
 
-        val domain = entity.copy(id = idLocal).toDomain(appContext)
+        val domain = entity.toDomain(appContext)
         usuarioActivo = domain
         observarRecetasGuardadas(idLocal)
         sesionPreferences.guardarSesion(idLocal)

@@ -207,32 +207,38 @@ class RecetasViewModel(context: Context) : ViewModel() {
             if (idReceta in listenersCalificaciones) return@forEach
             val listener = interaccionesRemote.escucharCalificaciones(idReceta) { calificaciones ->
                 viewModelScope.launch {
-                    calificacionDao.eliminarCalificacionesReceta(idReceta)
+                    try {
+                        calificacionDao.eliminarCalificacionesReceta(idReceta)
 
-                    calificaciones.forEach { (uid, puntuacion) ->
-                        var usuario = usuarioDao.obtenerPorUid(uid)
-                        if (usuario == null) {
-                            val perfil = UsuariosRemoteDataSource().obtener(uid)
-                            val nuevoUsuario = UsuarioEntity(
-                                uidFirebase = uid,
-                                nombre = perfil?.nombre?.ifBlank { "Usuario" } ?: "Usuario",
-                                correo = perfil?.correo.orEmpty(),
-                                fechaNacimiento = perfil?.fechaNacimiento.orEmpty(),
-                                genero = perfil?.genero.orEmpty(),
-                                fotoPerfil = perfil?.fotoPerfil?.ifBlank { "avatar_default" } ?: "avatar_default",
-                                descripcionUsuario = perfil?.descripcionUsuario ?: "Hola! Estoy usando Saborío!"
+                        calificaciones.forEach { (uid, puntuacion) ->
+                            var usuario = usuarioDao.obtenerPorUid(uid)
+                            if (usuario == null) {
+                                val perfil = UsuariosRemoteDataSource().obtener(uid)
+                                val nuevoUsuario = UsuarioEntity(
+                                    uidFirebase = uid,
+                                    nombre = perfil?.nombre?.ifBlank { "Usuario" } ?: "Usuario",
+                                    correo = perfil?.correo.orEmpty(),
+                                    fechaNacimiento = perfil?.fechaNacimiento.orEmpty(),
+                                    genero = perfil?.genero.orEmpty(),
+                                    fotoPerfil = perfil?.fotoPerfil?.ifBlank { "avatar_default" } ?: "avatar_default",
+                                    descripcionUsuario = perfil?.descripcionUsuario ?: "Hola! Estoy usando Saborío!"
+                                )
+                                usuario = usuarioDao.obtenerOCrearPorUid(nuevoUsuario)
+                            }
+
+                            val usuarioSincronizado = usuario ?: return@launch
+                            calificacionDao.calificar(
+                                CalificacionEntity(
+                                    idUsuario = usuarioSincronizado.id,
+                                    idReceta = idReceta,
+                                    puntuacion = puntuacion
+                                )
                             )
-                            usuario = nuevoUsuario.copy(id = usuarioDao.registrarUsuario(nuevoUsuario).toInt())
                         }
-
-                        val usuarioSincronizado = usuario ?: return@launch
-                        calificacionDao.calificar(
-                            CalificacionEntity(
-                                idUsuario = usuarioSincronizado.id,
-                                idReceta = idReceta,
-                                puntuacion = puntuacion
-                            )
-                        )
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        android.util.Log.w("RecetasViewModel", "Error al sincronizar calificaciones", e)
                     }
                 }
             }
