@@ -1,14 +1,13 @@
 package equipo.recetario.saborio.viewModel
 
-import android.app.Application
+import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.R
-import equipo.recetario.saborio.SaborioApplication
 import equipo.recetario.saborio.utilities.correoTieneFormatoValido
 import equipo.recetario.saborio.model.data.database.entities.RecetaGuardadaEntity
 import equipo.recetario.saborio.model.data.database.mappers.toDomain
@@ -37,14 +36,17 @@ import equipo.recetario.saborio.model.data.AuthRepository
 import equipo.recetario.saborio.model.data.PerfilRemoto
 import equipo.recetario.saborio.model.data.UsuariosRemoteDataSource
 import equipo.recetario.saborio.model.data.database.entities.UsuarioEntity
+import equipo.recetario.saborio.model.data.SesionPreferences
+import equipo.recetario.saborio.model.data.database.SaborioDatabase
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class UsuarioViewModel(application: Application) : AndroidViewModel(application) {
+class UsuarioViewModel(context: Context) : ViewModel() {
 
-    private val app = application as SaborioApplication
-    private val usuarioDao = app.database.usuarioDao()
-    private val guardadosDao = app.database.guardadosDao()
-    private val sesionPreferences = app.sesionPreferences
+    private val appContext = context.applicationContext
+    private val database = SaborioDatabase.getInstance(appContext)
+    private val usuarioDao = database.usuarioDao()
+    private val guardadosDao = database.guardadosDao()
+    private val sesionPreferences = SesionPreferences(appContext)
     private val authRepository = AuthRepository()
     private val usuariosRemoto = UsuariosRemoteDataSource()
 
@@ -118,7 +120,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
                 if (idGuardado != null && authRepository.usuarioActual != null) {
                     val entity = usuarioDao.obtenerPorId(idGuardado)
                     if (entity != null) {
-                        usuarioActivo = entity.toDomain(getApplication())
+                        usuarioActivo = entity.toDomain(appContext)
                         observarRecetasGuardadas(entity.id)
                     } else {
                         sesionPreferences.cerrarSesion()
@@ -238,7 +240,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
             usuarioDao.registrarUsuario(entity).toInt()
         }
 
-        val domain = entity.copy(id = idLocal).toDomain(getApplication())
+        val domain = entity.copy(id = idLocal).toDomain(appContext)
         usuarioActivo = domain
         observarRecetasGuardadas(idLocal)
         sesionPreferences.guardarSesion(idLocal)
@@ -299,7 +301,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
 
                 // La huella solo reabre la sesión si Firebase sigue autenticado con ese mismo usuario
                 if (entity != null && authRepository.usuarioActual?.uid == entity.uidFirebase) {
-                    usuarioActivo = entity.toDomain(getApplication())
+                    usuarioActivo = entity.toDomain(appContext)
                     observarRecetasGuardadas(entity.id)
                     sesionPreferences.guardarSesion(entity.id)
                     onResultado(true, null)
@@ -316,7 +318,7 @@ class UsuarioViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 val uid = checkNotNull(authRepository.usuarioActual?.uid) { "Sin sesión de Firebase" }
-                val entity = usuarioActualizado.toEntity(getApplication(), uid)
+                val entity = usuarioActualizado.toEntity(appContext, uid)
 
                 usuarioDao.actualizarUsuario(entity)
                 usuarioActivo = usuarioActualizado

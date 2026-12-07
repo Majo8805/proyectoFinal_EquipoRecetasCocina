@@ -1,10 +1,10 @@
 package equipo.recetario.saborio.viewModel
 
-import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import equipo.recetario.saborio.model.data.AuthRepository
 import equipo.recetario.saborio.model.data.InteraccionesRemoteDataSource
@@ -31,9 +31,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class RecetasViewModel(application: Application) : AndroidViewModel(application) {
-    private val appContext = application.applicationContext
-    private val database = SaborioDatabase.getInstance(application)
+class RecetasViewModel(context: Context) : ViewModel() {
+    private val appContext = context.applicationContext
+    private val database = SaborioDatabase.getInstance(appContext)
     private val recetaConsultaDao = database.recetaConsultaDao()
     private val guardadosDao = database.guardadosDao()
     private val calificacionDao = database.calificacionDao()

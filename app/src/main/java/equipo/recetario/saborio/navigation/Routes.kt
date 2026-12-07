@@ -28,8 +28,7 @@ data class VerAgregarEditarReceta(
 
 @Serializable
 data class VerDetalleReceta(
-    val recetaId: String,
-    val esPropia: Boolean
+    val recetaId: String
 )
 
 @Serializable

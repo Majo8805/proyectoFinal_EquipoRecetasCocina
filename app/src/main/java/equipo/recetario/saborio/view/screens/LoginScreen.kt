@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import equipo.recetario.saborio.R
@@ -66,6 +65,7 @@ import equipo.recetario.saborio.ui.theme.Epilogue
 import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.Peach
 import equipo.recetario.saborio.view.components.selectorAutenticacion
+import equipo.recetario.saborio.utilities.contextViewModel
 import equipo.recetario.saborio.viewModel.UsuarioViewModel
 import java.util.concurrent.Executor
 import androidx.compose.material3.AlertDialog
@@ -73,14 +73,13 @@ import androidx.compose.material3.TextButton
 
 @Composable
 fun LoginScreen(
+    usuarioViewModel: UsuarioViewModel = contextViewModel { UsuarioViewModel(it) },
     onLoginClick: (Usuario) -> Unit
 ) {
     var esRegistro by remember { mutableStateOf(false) }
     var correo by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    val usuarioViewModel: UsuarioViewModel = viewModel()
-
     var authStatus by remember { mutableStateOf("") }
     var isBiometricAvailable by remember { mutableStateOf(true) }
 
