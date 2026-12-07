@@ -41,8 +41,8 @@ private data class FotoCargada(
 fun FotoPlatillo(
     fotoDrawableRes: Int? = null,
     fotoUri: String? = null,
-    onFotoLoadError: () -> Unit,
-    onSubirFotoClick: () -> Unit
+    onFotoLoadError: () -> Unit = {},
+    onSubirFotoClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val fotoCargada = produceState<FotoCargada?>(initialValue = null, key1 = fotoUri) {
