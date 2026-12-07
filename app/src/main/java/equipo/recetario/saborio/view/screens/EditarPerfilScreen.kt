@@ -1,8 +1,8 @@
 package equipo.recetario.saborio.view.screens
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -21,13 +21,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -46,7 +49,7 @@ import androidx.compose.ui.unit.sp
 import equipo.recetario.saborio.R
 import equipo.recetario.saborio.model.domain.Usuario
 import equipo.recetario.saborio.ui.theme.Orange
-import equipo.recetario.saborio.ui.theme.SaborioTheme
+import equipo.recetario.saborio.ui.theme.PlusJakartaSans
 import equipo.recetario.saborio.ui.theme.WhiteText
 import equipo.recetario.saborio.view.components.FotoPerfilAvatar
 import java.io.File
@@ -88,6 +91,63 @@ fun EditarPerfilScreen(
     }
 
     val seleccionarFoto = { selectorFoto.launch(arrayOf("image/*")) }
+
+    val hayCambiosSinGuardar = nombre != usuario.nombre ||
+            descripcion != usuario.descripcionUsuario ||
+            fechaNacimiento != usuario.fechaNacimiento ||
+            genero != usuario.genero ||
+            fotoUri != usuario.fotoUri
+
+    var mostrarDialogoConfirmacion by remember { mutableStateOf(false) }
+
+    val intentarCancelar = {
+        if (hayCambiosSinGuardar) {
+            mostrarDialogoConfirmacion = true
+        } else {
+            onCancelarClick()
+        }
+    }
+
+    BackHandler(enabled = hayCambiosSinGuardar) {
+        mostrarDialogoConfirmacion = true
+    }
+
+    if (mostrarDialogoConfirmacion) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoConfirmacion = false },
+            title = {
+                Text(
+                    text = "¿Descartar cambios?",
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = PlusJakartaSans
+                )
+            },
+            text = {
+                Text(
+                    text = "¿Estás seguro de que deseas salir? Se perderán los cambios realizados en tu perfil.",
+                    fontFamily = PlusJakartaSans
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarDialogoConfirmacion = false
+                        onCancelarClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Descartar cambios")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { mostrarDialogoConfirmacion = false }
+                ) {
+                    Text("Continuar editando")
+                }
+            }
+        )
+    }
 
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
         Column(
@@ -183,7 +243,7 @@ fun EditarPerfilScreen(
                         )
                     }
                 ) { Text("Guardar") }
-                OutlinedButton(onClick = onCancelarClick) { Text("Cancelar") }
+                OutlinedButton(onClick = intentarCancelar) { Text("Cancelar") }
             }
         }
     }
