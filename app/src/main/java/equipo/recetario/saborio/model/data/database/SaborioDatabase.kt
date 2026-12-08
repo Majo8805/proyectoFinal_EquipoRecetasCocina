@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import equipo.recetario.saborio.model.data.database.dao.CalificacionDao
 import equipo.recetario.saborio.model.data.database.dao.EtiquetaDao
 import equipo.recetario.saborio.model.data.database.dao.RecetaConsultaDao
+import equipo.recetario.saborio.model.data.database.dao.RecetaEscrituraDao
 import equipo.recetario.saborio.model.data.database.entities.CalificacionEntity
 import equipo.recetario.saborio.model.data.database.entities.EtiquetaEntity
 import equipo.recetario.saborio.model.data.database.entities.IngredienteEntity
@@ -36,9 +37,8 @@ import equipo.recetario.saborio.model.data.database.dao.UsuarioDao
 abstract class SaborioDatabase : RoomDatabase() {
 
     abstract fun recetaConsultaDao(): RecetaConsultaDao
-
+    abstract fun recetaEscrituraDao(): RecetaEscrituraDao
     abstract fun etiquetaDao(): EtiquetaDao
-
     abstract fun calificacionDao(): CalificacionDao
     abstract fun usuarioDao(): UsuarioDao
     abstract fun guardadosDao(): GuardadosDao
