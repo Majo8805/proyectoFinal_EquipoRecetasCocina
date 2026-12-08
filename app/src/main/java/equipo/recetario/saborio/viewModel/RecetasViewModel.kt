@@ -336,4 +336,11 @@ class RecetasViewModel(context: Context) : ViewModel() {
             else -> filtradas.sortedByDescending { it.calificacion }
         }
     }
+
+    override fun onCleared() {
+        listenerGuardados?.remove()
+        listenersCalificaciones.values.forEach { it.remove() }
+        listenersCalificaciones.clear()
+        super.onCleared()
+    }
 }
