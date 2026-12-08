@@ -215,6 +215,16 @@ class UsuarioViewModel(context: Context) : ViewModel() {
                 && correoDisponible()
     }
 
+    fun limpiarFormulario() {
+        nombre = ""
+        correo = ""
+        fechaNacimiento = ""
+        genero = ""
+        password = ""
+        confirmarPassword = ""
+        correoYaRegistrado = false
+    }
+
     private suspend fun entrarComoUsuario(uid: String, correoAuth: String): Usuario {
         val perfil = usuariosRemoto.obtener(uid) ?: PerfilRemoto(
             nombre = correoAuth.substringBefore("@"),
@@ -277,6 +287,7 @@ class UsuarioViewModel(context: Context) : ViewModel() {
                         )
                         usuariosRemoto.guardar(user.uid, perfil)
                         entrarComoUsuario(user.uid, perfil.correo)
+                        limpiarFormulario()
                         onResultado(true, null)
                     } catch (e: Exception) {
                         onResultado(false, e.message ?: "No se pudo guardar tu perfil.")

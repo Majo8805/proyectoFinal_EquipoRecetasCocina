@@ -1,6 +1,7 @@
 package equipo.recetario.saborio.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -25,11 +26,7 @@ fun AppNavHost(
     onActualizarUsuario: (Usuario, (Boolean, String?) -> Unit) -> Unit
 ) {
     val navController = rememberNavController()
-    val destinoInicial = if (usuario != null) {
-        VerMisRecetas
-    } else {
-        VerLogin
-    }
+    val destinoInicial = remember<Any> { if (usuario != null) VerMisRecetas else VerLogin }
 
     NavHost(navController = navController, startDestination = destinoInicial) {
         composable<VerLogin> {
