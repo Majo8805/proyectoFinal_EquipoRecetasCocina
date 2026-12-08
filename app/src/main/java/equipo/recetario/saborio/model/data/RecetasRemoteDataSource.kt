@@ -1,8 +1,10 @@
 package equipo.recetario.saborio.model.data
 
+import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
+import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.tasks.await
 
 data class IngredienteRemoto(
@@ -32,8 +34,10 @@ data class RecetaRemota(
 class RecetasRemoteDataSource {
     private val coleccion = Firebase.firestore.collection("recetas")
 
-    suspend fun guardar(idDocumento: String, receta: RecetaRemota) {
-        coleccion.document(idDocumento).set(receta).await()
+    fun guardar(idDocumento: String, receta: RecetaRemota) {
+        encolarEscritura("guardar receta $idDocumento") {
+            coleccion.document(idDocumento).set(receta)
+        }
     }
 
     suspend fun obtener(idDocumento: String): RecetaRemota? =
@@ -71,8 +75,10 @@ class RecetasRemoteDataSource {
                 }
             }
 
-    suspend fun eliminar(idDocumento: String) {
-        coleccion.document(idDocumento).delete().await()
+    fun eliminar(idDocumento: String) {
+        encolarEscritura("eliminar receta $idDocumento") {
+            coleccion.document(idDocumento).delete()
+        }
     }
 
     fun escucharPublicas(onCambio: (List<RecetaRemotaSincronizada>) -> Unit): ListenerRegistration {
@@ -88,5 +94,15 @@ class RecetasRemoteDataSource {
                 }
                 onCambio(recetas)
             }
+    }
+
+    private fun encolarEscritura(descripcion: String, escritura: () -> Task<*>) {
+        try {
+            escritura().addOnFailureListener { error ->
+                Log.e("RecetasRemoteDataSource", "No se pudo sincronizar: $descripcion", error)
+            }
+        } catch (e: Exception) {
+            Log.e("RecetasRemoteDataSource", "No se pudo encolar: $descripcion", e)
+        }
     }
 }

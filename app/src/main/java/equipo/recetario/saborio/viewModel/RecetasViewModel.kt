@@ -277,18 +277,12 @@ class RecetasViewModel(context: Context) : ViewModel() {
 
             if (guardadoId != null) {
                 guardadosDao.eliminarPorUsuarioYReceta(idUsuario, idReceta)
-                try {
-                    interaccionesRemote.eliminarRecetaGuardada(uidFirebase, idReceta)
-                } catch (_: Exception) {
-                }
+                interaccionesRemote.eliminarRecetaGuardada(uidFirebase, idReceta)
             } else {
                 guardadosDao.agregarRecetaGuardada(
                     RecetaGuardadaEntity(idUsuario = idUsuario, idReceta = idReceta)
                 )
-                try {
-                    interaccionesRemote.guardarRecetaGuardada(uidFirebase, idReceta)
-                } catch (_: Exception) {
-                }
+                interaccionesRemote.guardarRecetaGuardada(uidFirebase, idReceta)
             }
         }
     }
@@ -300,10 +294,7 @@ class RecetasViewModel(context: Context) : ViewModel() {
             calificacionDao.calificar(
                 CalificacionEntity(idUsuario = idUsuario, idReceta = idReceta, puntuacion = puntuacion)
             )
-            try {
-                interaccionesRemote.guardarCalificacion(uidFirebase, idReceta, puntuacion)
-            } catch (_: Exception) {
-            }
+            interaccionesRemote.guardarCalificacion(uidFirebase, idReceta, puntuacion)
         }
     }
 

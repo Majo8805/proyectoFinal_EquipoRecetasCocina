@@ -1,5 +1,7 @@
 package equipo.recetario.saborio.model.data
 
+import android.util.Log
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
@@ -17,14 +19,26 @@ class UsuariosRemoteDataSource {
 
     private val coleccion = Firebase.firestore.collection("usuarios")
 
-    suspend fun guardar(uid: String, perfil: PerfilRemoto) {
-        coleccion.document(uid).set(perfil).await()
+    fun guardar(uid: String, perfil: PerfilRemoto) {
+        guardarEnSegundoPlano(uid, perfil)
     }
 
     suspend fun obtener(uid: String): PerfilRemoto? =
         coleccion.document(uid).get().await().toObject(PerfilRemoto::class.java)
 
     fun guardarEnSegundoPlano(uid: String, perfil: PerfilRemoto) {
-        coleccion.document(uid).set(perfil)
+        encolarEscritura("guardar perfil $uid") {
+            coleccion.document(uid).set(perfil)
+        }
+    }
+
+    private fun encolarEscritura(descripcion: String, escritura: () -> Task<*>) {
+        try {
+            escritura().addOnFailureListener { error ->
+                Log.e("UsuariosRemoteDataSource", "No se pudo sincronizar: $descripcion", error)
+            }
+        } catch (e: Exception) {
+            Log.e("UsuariosRemoteDataSource", "No se pudo encolar: $descripcion", e)
+        }
     }
 }
