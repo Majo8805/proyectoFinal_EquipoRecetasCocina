@@ -225,8 +225,12 @@ class UsuarioViewModel(context: Context) : ViewModel() {
         correoYaRegistrado = false
     }
 
-    private suspend fun entrarComoUsuario(uid: String, correoAuth: String): Usuario {
-        val perfil = usuariosRemoto.obtener(uid) ?: PerfilRemoto(
+    private suspend fun entrarComoUsuario(
+        uid: String,
+        correoAuth: String,
+        perfilInicial: PerfilRemoto? = null
+    ): Usuario {
+        val perfil = perfilInicial ?: usuariosRemoto.obtener(uid) ?: PerfilRemoto(
             nombre = correoAuth.substringBefore("@"),
             correo = correoAuth,
             fechaNacimiento = "01/01/2000",
@@ -286,7 +290,7 @@ class UsuarioViewModel(context: Context) : ViewModel() {
                             fotoPerfil = "avatar_default"
                         )
                         usuariosRemoto.guardar(user.uid, perfil)
-                        entrarComoUsuario(user.uid, perfil.correo)
+                        entrarComoUsuario(user.uid, perfil.correo, perfil)
                         limpiarFormulario()
                         onResultado(true, null)
                     } catch (e: Exception) {
@@ -335,17 +339,25 @@ class UsuarioViewModel(context: Context) : ViewModel() {
 
                 usuarioDao.actualizarUsuario(entity)
                 usuarioActivo = usuarioPersistido
-                usuariosRemoto.guardar(
-                    uid,
-                    PerfilRemoto(
-                        nombre = entity.nombre,
-                        correo = entity.correo,
-                        fechaNacimiento = entity.fechaNacimiento,
-                        genero = entity.genero,
-                        fotoPerfil = entity.fotoPerfil,
-                        descripcionUsuario = entity.descripcionUsuario
+                try {
+                    usuariosRemoto.guardarEnSegundoPlano(
+                        uid,
+                        PerfilRemoto(
+                            nombre = entity.nombre,
+                            correo = entity.correo,
+                            fechaNacimiento = entity.fechaNacimiento,
+                            genero = entity.genero,
+                            fotoPerfil = entity.fotoPerfil,
+                            descripcionUsuario = entity.descripcionUsuario
+                        )
                     )
-                )
+                } catch (e: Exception) {
+                    android.util.Log.e(
+                        "UsuarioViewModel",
+                        "Perfil guardado localmente, pero no se pudo iniciar su sincronización",
+                        e
+                    )
+                }
                 onResultado(true, null)
             } catch (e: Exception) {
                 android.util.Log.e("UsuarioViewModel", "Error al guardar perfil", e)

@@ -1,53 +1,58 @@
 package equipo.recetario.saborio.model.data
 
+import android.util.Log
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
-import kotlinx.coroutines.tasks.await
 
 class InteraccionesRemoteDataSource {
     private val firestore = Firebase.firestore
 
-    suspend fun guardarRecetaGuardada(uidUsuario: String, idReceta: Int) {
-        firestore.collection("usuarios")
-            .document(uidUsuario)
-            .collection("recetasGuardadas")
-            .document(idReceta.toString())
-            .set(mapOf("idReceta" to idReceta, "fechaGuardado" to System.currentTimeMillis()))
-            .await()
+    fun guardarRecetaGuardada(uidUsuario: String, idReceta: Int) {
+        encolarEscritura("guardar receta favorita $idReceta") {
+            firestore.collection("usuarios")
+                .document(uidUsuario)
+                .collection("recetasGuardadas")
+                .document(idReceta.toString())
+                .set(mapOf("idReceta" to idReceta, "fechaGuardado" to System.currentTimeMillis()))
+        }
     }
 
-    suspend fun eliminarRecetaGuardada(uidUsuario: String, idReceta: Int) {
-        firestore.collection("usuarios")
-            .document(uidUsuario)
-            .collection("recetasGuardadas")
-            .document(idReceta.toString())
-            .delete()
-            .await()
+    fun eliminarRecetaGuardada(uidUsuario: String, idReceta: Int) {
+        encolarEscritura("quitar receta favorita $idReceta") {
+            firestore.collection("usuarios")
+                .document(uidUsuario)
+                .collection("recetasGuardadas")
+                .document(idReceta.toString())
+                .delete()
+        }
     }
 
-    suspend fun guardarCalificacion(uidUsuario: String, idReceta: Int, puntuacion: Int) {
+    fun guardarCalificacion(uidUsuario: String, idReceta: Int, puntuacion: Int) {
         require(puntuacion in 1..5)
 
-        firestore.collection("recetas")
-            .document(idReceta.toString())
-            .collection("calificaciones")
-            .document(uidUsuario)
-            .set(mapOf(
-                "uidUsuario" to uidUsuario,
-                "puntuacion" to puntuacion,
-                "fechaCalificacion" to System.currentTimeMillis()
-            ))
-            .await()
+        encolarEscritura("guardar calificación de receta $idReceta") {
+            firestore.collection("recetas")
+                .document(idReceta.toString())
+                .collection("calificaciones")
+                .document(uidUsuario)
+                .set(mapOf(
+                    "uidUsuario" to uidUsuario,
+                    "puntuacion" to puntuacion,
+                    "fechaCalificacion" to System.currentTimeMillis()
+                ))
+        }
     }
 
-    suspend fun eliminarCalificacion(uidUsuario: String, idReceta: Int) {
-        firestore.collection("recetas")
-            .document(idReceta.toString())
-            .collection("calificaciones")
-            .document(uidUsuario)
-            .delete()
-            .await()
+    fun eliminarCalificacion(uidUsuario: String, idReceta: Int) {
+        encolarEscritura("eliminar calificación de receta $idReceta") {
+            firestore.collection("recetas")
+                .document(idReceta.toString())
+                .collection("calificaciones")
+                .document(uidUsuario)
+                .delete()
+        }
     }
 
     fun escucharGuardados(
@@ -79,5 +84,15 @@ class InteraccionesRemoteDataSource {
 
                 onCambio(calificaciones)
             }
+    }
+
+    private fun encolarEscritura(descripcion: String, escritura: () -> Task<*>) {
+        try {
+            escritura().addOnFailureListener { error ->
+                Log.e("InteraccionesRemoteDataSource", "No se pudo sincronizar: $descripcion", error)
+            }
+        } catch (e: Exception) {
+            Log.e("InteraccionesRemoteDataSource", "No se pudo encolar: $descripcion", e)
+        }
     }
 }
