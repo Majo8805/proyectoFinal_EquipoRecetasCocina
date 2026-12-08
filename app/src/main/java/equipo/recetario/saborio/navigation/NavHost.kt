@@ -26,13 +26,7 @@ fun AppNavHost(
     onActualizarUsuario: (Usuario, (Boolean, String?) -> Unit) -> Unit
 ) {
     val navController = rememberNavController()
-    val destinoInicial = remember {
-        if (usuario != null) {
-            VerMisRecetas
-        } else {
-            VerLogin
-        }
-    }
+    val destinoInicial = remember<Any> { if (usuario != null) VerMisRecetas else VerLogin }
 
     NavHost(navController = navController, startDestination = destinoInicial) {
         composable<VerLogin> {
