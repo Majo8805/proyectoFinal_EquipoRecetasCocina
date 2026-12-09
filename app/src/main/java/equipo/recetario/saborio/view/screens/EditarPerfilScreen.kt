@@ -159,7 +159,7 @@ fun EditarPerfilScreen(
                     mostrarOpcionesFoto = false
                     abrirCamara()
                 }) {
-                    Text("📷 Tomar foto")
+                    Text("Tomar foto")
                 }
             },
             dismissButton = {
@@ -167,7 +167,7 @@ fun EditarPerfilScreen(
                     mostrarOpcionesFoto = false
                     selectorFoto.launch("image/*")
                 }) {
-                    Text("🖼️ De la galería")
+                    Text(" De la galería")
                 }
             }
         )
