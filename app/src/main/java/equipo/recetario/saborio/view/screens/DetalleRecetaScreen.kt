@@ -1,5 +1,6 @@
 package equipo.recetario.saborio.view.screens
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,10 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.collectAsState
@@ -610,6 +613,38 @@ fun encabezadoAutor(
         Spacer(
             modifier = Modifier.weight(1f)
         )
+
+        val context = LocalContext.current
+        IconButton(
+            onClick = {
+                val textoCompartir = """
+                    ¡Mira esta deliciosa receta en Saborío!
+                    
+                    *${receta.nombre}*
+                    ${receta.descripcionBreve}
+                    
+                    Ingredientes:
+                    ${receta.ingredientes.take(4).joinToString("\n") { "• ${it.nombre}" }}
+                    
+                """.trimIndent()
+
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, receta.nombre)
+                    putExtra(Intent.EXTRA_TEXT, textoCompartir)
+                }
+                context.startActivity(Intent.createChooser(intent, "Compartir receta vía..."))
+            }
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.open_in_new_24),
+                contentDescription = "Compartir receta por redes o apps",
+                tint = Orange,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
 
         botonAccionReceta(
             esPropia = esPropia,
