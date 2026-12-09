@@ -3,7 +3,9 @@ package equipo.recetario.saborio.view.screens
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import java.io.File
 import java.io.IOException
+import java.util.UUID
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -78,6 +80,29 @@ fun EditarPerfilScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var mostrarOpcionesFoto by remember { mutableStateOf(false) }
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val launcherCamara = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { exito ->
+        if (exito && tempCameraUri != null) {
+            procesandoFoto = true
+            errorGuardado = null
+            scope.launch {
+                try {
+                    fotoUri = withContext(Dispatchers.IO) {
+                        codificarImagenBase64(context, tempCameraUri.toString())
+                    }
+                } catch (_: Exception) {
+                    errorGuardado = "No se pudo procesar la foto tomada."
+                } finally {
+                    procesandoFoto = false
+                }
+            }
+        }
+    }
+
     val selectorFoto = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -108,7 +133,45 @@ fun EditarPerfilScreen(
         }
     }
 
-    val seleccionarFoto = { selectorFoto.launch("image/*") }
+    val abrirCamara = {
+        try {
+            val archivo = File(context.cacheDir, "camara_${UUID.randomUUID()}.jpg")
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                archivo
+            )
+            tempCameraUri = uri
+            launcherCamara.launch(uri)
+        } catch (_: Exception) {
+        }
+    }
+
+    val seleccionarFoto = { mostrarOpcionesFoto = true }
+
+    if (mostrarOpcionesFoto) {
+        AlertDialog(
+            onDismissRequest = { mostrarOpcionesFoto = false },
+            title = { Text("Foto de perfil", fontWeight = FontWeight.Bold) },
+            text = { Text("¿De dónde deseas seleccionar tu foto de perfil?") },
+            confirmButton = {
+                Button(onClick = {
+                    mostrarOpcionesFoto = false
+                    abrirCamara()
+                }) {
+                    Text("📷 Tomar foto")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = {
+                    mostrarOpcionesFoto = false
+                    selectorFoto.launch("image/*")
+                }) {
+                    Text("🖼️ De la galería")
+                }
+            }
+        )
+    }
 
     val hayCambiosSinGuardar = nombre != usuario.nombre ||
             descripcion != usuario.descripcionUsuario ||

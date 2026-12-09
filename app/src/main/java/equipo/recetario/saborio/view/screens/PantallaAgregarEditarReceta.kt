@@ -41,6 +41,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import androidx.core.content.FileProvider
+
 private val usuarioDefault = Usuario(
     id = "1",
     nombre = "Mi Usuario",
@@ -68,6 +70,16 @@ fun PantallaAgregarEditarReceta(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var mostrarOpcionesFoto by remember { mutableStateOf(false) }
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val launcherCamara = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { exito ->
+        if (exito && tempCameraUri != null) {
+            viewModel.actualizarFotoSeleccionada(tempCameraUri.toString())
+        }
+    }
 
     val launcherGaleria = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -86,9 +98,45 @@ fun PantallaAgregarEditarReceta(
         }
     }
 
+    val abrirCamara = {
+        try {
+            val archivo = File(context.cacheDir, "camara_${UUID.randomUUID()}.jpg")
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                archivo
+            )
+            tempCameraUri = uri
+            launcherCamara.launch(uri)
+        } catch (_: Exception) {
+        }
+    }
+
     val seleccionarFoto = {
-        launcherGaleria.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        mostrarOpcionesFoto = true
+    }
+
+    if (mostrarOpcionesFoto) {
+        AlertDialog(
+            onDismissRequest = { mostrarOpcionesFoto = false },
+            title = { Text("Foto de la receta", fontWeight = FontWeight.Bold) },
+            text = { Text("¿De dónde deseas seleccionar la foto para la receta?") },
+            confirmButton = {
+                Button(onClick = {
+                    mostrarOpcionesFoto = false
+                    abrirCamara()
+                }) {
+                    Text("📷 Tomar foto")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = {
+                    mostrarOpcionesFoto = false
+                    launcherGaleria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }) {
+                    Text("🖼️ De la galería")
+                }
+            }
         )
     }
 
